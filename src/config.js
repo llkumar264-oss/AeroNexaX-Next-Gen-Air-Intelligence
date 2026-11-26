@@ -30,6 +30,7 @@ export function loadConfig(env = process.env) {
     complaints: Object.freeze({
       store: env.COMPLAINTS_STORE === 'firestore' ? 'firestore' : 'memory',
       collection: env.COMPLAINTS_COLLECTION ?? 'complaints',
+      databaseId: env.FIRESTORE_DATABASE_ID ?? '',
       projectId: env.GOOGLE_CLOUD_PROJECT ?? '',
       // Used to hash reporter IPs. Set it in production so hashes survive restarts.
       salt: env.COMPLAINT_SALT || randomBytes(16).toString('hex'),

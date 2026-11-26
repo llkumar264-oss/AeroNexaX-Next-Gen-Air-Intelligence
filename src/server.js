@@ -23,6 +23,7 @@ const complaints = createComplaintService({
   store: await createComplaintStore({
     backend: config.complaints.store,
     projectId: config.complaints.projectId,
+    databaseId: config.complaints.databaseId,
     collection: config.complaints.collection,
   }),
   assistant,

@@ -1,6 +1,6 @@
 # Urban Air Quality Assistant
 
-[![CI](https://github.com/Llkrmm/urban-air-quality-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Llkrmm/urban-air-quality-assistant/actions/workflows/ci.yml)
+[![CI](https://github.com/llkumar264-oss/AeroNexaX-Next-Gen-Air-Intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/llkumar264-oss/AeroNexaX-Next-Gen-Air-Intelligence/actions/workflows/ci.yml)
 
 A smog-season companion for families. Pick a place and you get live pollution data, the cleanest and dirtiest hours of the next day, and a plan for your household. The plan shows how much each change cuts the PM2.5 you breathe, counted in cigarette equivalents and kilograms of CO₂.
 

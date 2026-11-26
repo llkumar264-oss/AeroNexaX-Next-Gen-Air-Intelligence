@@ -119,8 +119,9 @@ export function createFirestoreComplaintStore({ firestore, collection = 'complai
 }
 
 /** Pick the store from config. Firestore is imported only when it is used. */
-export async function createComplaintStore({ backend, projectId, collection }) {
+export async function createComplaintStore({ backend, projectId, databaseId, collection }) {
   if (backend !== 'firestore') return createMemoryComplaintStore();
   const { Firestore } = await import('@google-cloud/firestore');
-  return createFirestoreComplaintStore({ firestore: new Firestore(projectId ? { projectId } : {}), collection });
+  const options = { ...(projectId ? { projectId } : {}), ...(databaseId ? { databaseId } : {}) };
+  return createFirestoreComplaintStore({ firestore: new Firestore(options), collection });
 }
