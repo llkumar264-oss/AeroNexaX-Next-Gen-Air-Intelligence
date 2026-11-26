@@ -1,15 +1,6 @@
+import { CATEGORY_LABELS } from '/shared/planner.js';
 import { $, el, fmt, replaceChildren } from '../dom.js';
 import { storage } from '../storage.js';
-
-const CATEGORY_LABELS = Object.freeze({
-  home: 'Home',
-  cooking: 'Cooking',
-  heating: 'Heating',
-  activity: 'Activity',
-  commute: 'Commute',
-  health: 'Health',
-  community: 'Community',
-});
 
 const SEGMENT_LABELS = Object.freeze({
   sleep: 'Sleep',

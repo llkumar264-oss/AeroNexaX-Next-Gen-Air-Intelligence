@@ -1,5 +1,5 @@
 import { COMPLAINT_CATEGORIES, STATUSES, bearingDeg } from '/shared/complaints.js';
-import { api } from '../api.js';
+import { api, formatApiError } from '../api.js';
 import { $, el, fmt, replaceChildren, svg } from '../dom.js';
 import { copyText, shareText, toast } from '../share.js';
 
@@ -161,6 +161,99 @@ function triageCard({ outcome, item }) {
   ];
 }
 
+function moderatorForm(item, onUpdate) {
+  const select = el(
+    'select',
+    { class: 'select-sm', 'aria-label': 'New status' },
+    STATUSES.map((status) => el('option', { value: status, selected: status === item.status }, STATUS_LABELS[status])),
+  );
+  const note = el('input', {
+    type: 'text',
+    maxlength: '300',
+    placeholder: 'Public update note',
+    'aria-label': 'Update note',
+    value: item.statusNote ?? '',
+  });
+  return el(
+    'form',
+    {
+      class: 'report__moderate',
+      onsubmit: async (event) => {
+        event.preventDefault();
+        try {
+          await api.moderate(item.id, { status: select.value, note: note.value }, moderatorToken());
+          toast('Status updated.');
+          onUpdate();
+        } catch (error) {
+          toast(error.message);
+        }
+      },
+    },
+    select,
+    note,
+    el('button', { type: 'submit', class: 'btn btn--small' }, 'Save'),
+  );
+}
+
+function reportItem(item, { moderation, onReload }) {
+  const confirm = el(
+    'button',
+    {
+      type: 'button',
+      class: 'btn btn--small',
+      'aria-label': `I see this too. ${item.confirmations} confirmations so far.`,
+      onclick: async () => {
+        try {
+          const result = await api.confirmReport(item.id);
+          toast(result.added ? 'Thanks. Your confirmation was added.' : 'You have already confirmed this one.');
+          onReload();
+        } catch (error) {
+          toast(error.message);
+        }
+      },
+    },
+    `I see this too · ${item.confirmations}`,
+  );
+
+  const moderatorControls = moderation && moderatorToken() ? moderatorForm(item, onReload) : null;
+
+  return el(
+    'li',
+    { class: `report report--${item.status}` },
+    el(
+      'div',
+      { class: 'report__head' },
+      el('span', { class: 'tag' }, COMPLAINT_CATEGORIES[item.category].label),
+      el('span', { class: `status status--${item.status}` }, STATUS_LABELS[item.status]),
+      el(
+        'span',
+        { class: 'severity', role: 'img', 'aria-label': `Severity ${item.severity} of 5` },
+        Array.from({ length: 5 }, (_, i) => el('i', { class: i < item.severity ? `on lvl-bg-${item.severity}` : '' })),
+      ),
+    ),
+    el('p', { class: 'report__summary' }, item.summary),
+    el(
+      'p',
+      { class: 'report__meta muted small' },
+      `${fmt(item.distanceKm)} km away · ${timeAgo(item.createdAt)} · ${item.authority}`,
+    ),
+    item.statusNote ? el('p', { class: 'report__note' }, `Update: ${item.statusNote}`) : null,
+    el(
+      'div',
+      { class: 'report__actions' },
+      item.status === 'resolved' ? null : confirm,
+      el(
+        'details',
+        { class: 'report__letter' },
+        el('summary', {}, 'Complaint letter'),
+        el('pre', {}, item.letter),
+        el('button', { type: 'button', class: 'btn btn--small', onclick: () => copyText(item.letter) }, 'Copy'),
+      ),
+    ),
+    moderatorControls,
+  );
+}
+
 /**
  * Community air-watch: report form with AI triage, dashboard (KPIs, radar,
  * breakdown, trend) and a moderated report list.
@@ -188,103 +281,6 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
     $('#desc-count').textContent = `${description.value.length} / 600`;
   });
 
-  function reportItem(item) {
-    const confirm = el(
-      'button',
-      {
-        type: 'button',
-        class: 'btn btn--small',
-        'aria-label': `I see this too. ${item.confirmations} confirmations so far.`,
-        onclick: async () => {
-          try {
-            const result = await api.confirmReport(item.id);
-            toast(result.added ? 'Thanks. Your confirmation was added.' : 'You have already confirmed this one.');
-            load();
-          } catch (error) {
-            toast(error.message);
-          }
-        },
-      },
-      `I see this too · ${item.confirmations}`,
-    );
-
-    const moderatorControls = moderation && moderatorToken() ? moderatorForm(item) : null;
-
-    return el(
-      'li',
-      { class: `report report--${item.status}` },
-      el(
-        'div',
-        { class: 'report__head' },
-        el('span', { class: 'tag' }, COMPLAINT_CATEGORIES[item.category].label),
-        el('span', { class: `status status--${item.status}` }, STATUS_LABELS[item.status]),
-        el(
-          'span',
-          { class: 'severity', role: 'img', 'aria-label': `Severity ${item.severity} of 5` },
-          Array.from({ length: 5 }, (_, i) =>
-            el('i', { class: i < item.severity ? `on lvl-bg-${item.severity}` : '' }),
-          ),
-        ),
-      ),
-      el('p', { class: 'report__summary' }, item.summary),
-      el(
-        'p',
-        { class: 'report__meta muted small' },
-        `${fmt(item.distanceKm)} km away · ${timeAgo(item.createdAt)} · ${item.authority}`,
-      ),
-      item.statusNote ? el('p', { class: 'report__note' }, `Update: ${item.statusNote}`) : null,
-      el(
-        'div',
-        { class: 'report__actions' },
-        item.status === 'resolved' ? null : confirm,
-        el(
-          'details',
-          { class: 'report__letter' },
-          el('summary', {}, 'Complaint letter'),
-          el('pre', {}, item.letter),
-          el('button', { type: 'button', class: 'btn btn--small', onclick: () => copyText(item.letter) }, 'Copy'),
-        ),
-      ),
-      moderatorControls,
-    );
-  }
-
-  function moderatorForm(item) {
-    const select = el(
-      'select',
-      { class: 'select-sm', 'aria-label': 'New status' },
-      STATUSES.map((status) =>
-        el('option', { value: status, selected: status === item.status }, STATUS_LABELS[status]),
-      ),
-    );
-    const note = el('input', {
-      type: 'text',
-      maxlength: '300',
-      placeholder: 'Public update note',
-      'aria-label': 'Update note',
-      value: item.statusNote ?? '',
-    });
-    return el(
-      'form',
-      {
-        class: 'report__moderate',
-        onsubmit: async (event) => {
-          event.preventDefault();
-          try {
-            await api.moderate(item.id, { status: select.value, note: note.value }, moderatorToken());
-            toast('Status updated.');
-            load();
-          } catch (error) {
-            toast(error.message);
-          }
-        },
-      },
-      select,
-      note,
-      el('button', { type: 'submit', class: 'btn btn--small' }, 'Save'),
-    );
-  }
-
   async function load() {
     const place = getPlace();
     if (!place) return;
@@ -307,7 +303,7 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
       replaceChildren(
         $('#reports'),
         items.length
-          ? items.map(reportItem)
+          ? items.map((item) => reportItem(item, { moderation, onReload: load }))
           : el('li', { class: 'empty' }, 'No reports match. Spotted burning or dust? File the first one.'),
       );
       onStats?.(stats, radiusKm);
@@ -345,8 +341,7 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
       $('#desc-count').textContent = '0 / 600';
       load();
     } catch (error) {
-      const details = error.details?.map((d) => d.message).join(' ');
-      message.textContent = details ? `${error.message} ${details}` : error.message;
+      message.textContent = formatApiError(error);
     } finally {
       button.disabled = false;
       button.textContent = 'Submit report';

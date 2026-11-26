@@ -4,6 +4,7 @@
  */
 const PREFIX = 'uaqa:';
 
+/** Safe JSON-backed `localStorage` wrapper that fails soft when storage is disabled. */
 export const storage = {
   get(key, fallback = null) {
     try {

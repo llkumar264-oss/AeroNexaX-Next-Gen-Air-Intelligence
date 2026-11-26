@@ -155,7 +155,13 @@ function renderForecast(chart, caption, tableHost, hourly, windows, standard) {
     svg('line', { class: 'forecast__grid', x1: pad.left, x2: width - pad.right, y1: y(v), y2: y(v) }),
     svg('text', { class: 'forecast__axis', x: pad.left - 6, y: y(v) + 4 }, v),
   ]);
-  const who = svg('line', { class: 'forecast__who', x1: pad.left, x2: width - pad.right, y1: y(15), y2: y(15) });
+  const who = svg('line', {
+    class: 'forecast__who',
+    x1: pad.left,
+    x2: width - pad.right,
+    y1: y(WHO_GUIDELINE.pm25),
+    y2: y(WHO_GUIDELINE.pm25),
+  });
 
   replaceChildren(
     chart,
@@ -171,10 +177,14 @@ function renderForecast(chart, caption, tableHost, hourly, windows, standard) {
   );
 
   const peak = hourly.reduce((a, b) => (b.pm25 > a.pm25 ? b : a));
-  caption.textContent = `Hourly PM2.5 for the next ${hourly.length} hours. The dashed line is the WHO guideline of 15 µg/m³. Peak ${Math.round(peak.pm25)} µg/m³ at ${peak.time.slice(11, 16)}.${
+  caption.textContent = `Hourly PM2.5 for the next ${hourly.length} hours. The dashed line is the WHO guideline of ${WHO_GUIDELINE.pm25} µg/m³. Peak ${Math.round(peak.pm25)} µg/m³ at ${peak.time.slice(11, 16)}.${
     windows ? ` Cleanest from ${windows.best.start} to ${windows.best.end}.` : ''
   }`;
 
+  renderForecastTable(tableHost, hourly, standard);
+}
+
+function renderForecastTable(tableHost, hourly, standard) {
   replaceChildren(
     tableHost,
     el(

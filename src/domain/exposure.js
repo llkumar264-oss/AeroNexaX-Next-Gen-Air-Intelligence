@@ -21,6 +21,8 @@
  * Pure module, shared with the browser.
  */
 
+import { round } from './math.js';
+
 export const CEILING_HEIGHT_M = 2.7;
 export const DEPOSITION_PER_H = 0.2;
 /** Berkeley Earth: breathing 22 µg/m³ of PM2.5 for a day ≈ smoking one cigarette. */
@@ -72,11 +74,11 @@ export const COMMUTE_MODES = Object.freeze({
 /** Breathing rate while commuting by each mode. */
 const COMMUTE_EFFORT = Object.freeze({ bicycle: 'moderate', walk: 'light' });
 
-const round = (value, digits = 0) => {
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
-};
-
+/**
+ * Room volume in m³ assuming standard ceiling height.
+ * @param {number} areaM2 floor area in m²
+ * @returns {number}
+ */
 export const roomVolume = (areaM2) => areaM2 * CEILING_HEIGHT_M;
 
 /**
@@ -123,6 +125,11 @@ export function recommendedCadr(volumeM3, targetAch = 5) {
   return { m3PerHour, cfm: Math.ceil(m3PerHour / 1.699) };
 }
 
+/**
+ * Convert a 24 h mean PM2.5 level into daily cigarette equivalents.
+ * @param {number} avgPm25 µg/m³
+ * @returns {number}
+ */
 export const cigarettesEquivalent = (avgPm25) => round(Math.max(0, avgPm25) / CIGARETTE_EQUIVALENT_UG_M3, 1);
 
 /** Average one-way commute time per day, in hours, spread over the week. */

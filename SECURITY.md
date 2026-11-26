@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you find a security issue, please email **[security contact — replace with your address]** rather than opening a public issue. You should receive a response within 72 hours.
+If you find a security issue, please report it privately using **GitHub Security Advisories** ("Report a vulnerability" in the repository's **Security** tab) rather than opening a public issue. You should receive a response within 72 hours.
 
 ## Secrets used by this application
 

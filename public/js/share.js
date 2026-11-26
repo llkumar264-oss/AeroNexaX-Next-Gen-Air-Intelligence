@@ -1,6 +1,8 @@
 /** Sharing an air alert, calendar export and lightweight toasts. */
 
 let toastTimer;
+
+/** Show a temporary status message in the global toast banner. */
 export function toast(message) {
   const node = document.getElementById('toast');
   node.textContent = message;
@@ -9,6 +11,7 @@ export function toast(message) {
   toastTimer = setTimeout(() => node.classList.remove('is-visible'), 3500);
 }
 
+/** Build a shareable plain-text air quality alert summary. */
 export function alertText({ placeName, index, air }) {
   const lines = [
     `Air in ${placeName}: ${index ? `${index.value} (${index.label})` : 'unknown'}. PM2.5 ${Math.round(air.pollutants.pm25)} µg/m³.`,
@@ -36,6 +39,7 @@ export async function shareText(title, text) {
   }
 }
 
+/** Copy plain text to the clipboard and show a toast confirmation. */
 export async function copyText(text, message = 'Copied to clipboard.') {
   try {
     await navigator.clipboard.writeText(text);

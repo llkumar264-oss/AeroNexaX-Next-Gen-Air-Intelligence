@@ -4,6 +4,8 @@
  * Pure functions. Storage lives in services/complaintStore.js.
  */
 
+import { clamp, round } from './math.js';
+
 export const COMPLAINT_CATEGORIES = Object.freeze({
   garbage_burning: {
     label: 'Garbage or leaf burning',
@@ -60,7 +62,6 @@ export const STATUSES = Object.freeze(['open', 'in_review', 'resolved']);
 
 const EARTH_RADIUS_KM = 6371;
 const toRad = (deg) => (deg * Math.PI) / 180;
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 /** Great-circle distance in km. */
 export function haversineKm(a, b) {
@@ -94,8 +95,12 @@ export function neighbourCells(lat, lon) {
   return cells;
 }
 
-/** Reports are stored at ~100 m precision. Enough to act on, without pinpointing a home. */
-export const roundCoordinate = (value) => Math.round(value * 1000) / 1000;
+/**
+ * Round a coordinate to ~100 m precision. Enough to act on, without pinpointing a home.
+ * @param {number} value
+ * @returns {number}
+ */
+export const roundCoordinate = (value) => round(value, 3);
 
 /** Guess a category from free text when the reporter chose "other". */
 export function guessCategory(description) {

@@ -17,6 +17,7 @@ import {
   recommendedCadr,
   roomVolume,
 } from './exposure.js';
+import { round } from './math.js';
 
 /** An adult breathes roughly 12 m³ a day at mixed activity. Used to turn dose into cigarettes. */
 const REFERENCE_DAILY_INHALATION_M3 = 12;
@@ -26,12 +27,33 @@ const RECIRCULATION_CABIN_FACTOR = 0.5;
 const DEFAULT_CABIN_FACTOR = 0.8;
 const UNHEALTHY_LEVEL = 3;
 
-export const CATEGORIES = Object.freeze(['home', 'cooking', 'heating', 'activity', 'commute', 'health', 'community']);
+export const CATEGORY_LABELS = Object.freeze({
+  home: 'Home',
+  cooking: 'Cooking',
+  heating: 'Heating',
+  activity: 'Activity',
+  commute: 'Commute',
+  health: 'Health',
+  community: 'Community',
+});
 
+export const CATEGORIES = Object.freeze(Object.keys(CATEGORY_LABELS));
+
+/**
+ * Whether any household member belongs to a smog-sensitive group.
+ * @param {{ household: object }} profile
+ * @returns {boolean}
+ */
 export const isSensitiveHousehold = ({ household }) =>
   Boolean(household.children || household.elderly || household.pregnant || household.respiratory || household.heart);
 
-const round = (value, digits = 0) => Math.round(value * 10 ** digits) / 10 ** digits;
+// Induction removes the flame, but the food itself still gives off fumes.
+const COOKING_SOURCES = Object.freeze({
+  lpg: { id: 'lpgCooking', scale: 1 },
+  induction: { id: 'lpgCooking', scale: 0.5 },
+  biomass: { id: 'biomassCooking', scale: 1 },
+});
+
 const withoutSource = (scenario, id) => ({ ...scenario, sources: scenario.sources.filter((s) => s.id !== id) });
 const source = (id, scale = 1) => ({
   id,
@@ -39,16 +61,18 @@ const source = (id, scale = 1) => ({
   hours: INDOOR_SOURCES[id].hours,
 });
 
-/** Translate the household profile into model inputs. */
+/**
+ * Translate the household profile into model inputs.
+ * @param {object} profile validated household profile
+ * @returns {object}
+ */
 export function baselineScenario(profile) {
   const { home, commute, lifestyle } = profile;
   const exhaustScale = home.kitchenExhaust ? 1 - EXHAUST_CAPTURE : 1;
   const sources = [];
+  const cooking = COOKING_SOURCES[home.cookingFuel];
 
-  if (home.cookingFuel === 'lpg') sources.push(source('lpgCooking', exhaustScale));
-  // Induction removes the flame, but the food itself still gives off fumes.
-  if (home.cookingFuel === 'induction') sources.push(source('lpgCooking', 0.5 * exhaustScale));
-  if (home.cookingFuel === 'biomass') sources.push(source('biomassCooking', exhaustScale));
+  if (cooking) sources.push(source(cooking.id, cooking.scale * exhaustScale));
   if (home.incense) sources.push(source('incense'));
   if (home.smokingIndoors) sources.push(source('smoking'));
   if (home.heating === 'brazier') sources.push(source('brazier'));

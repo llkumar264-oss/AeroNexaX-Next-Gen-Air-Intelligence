@@ -1,5 +1,5 @@
 import { healthAdvice } from '/shared/aqi.js';
-import { api } from './api.js';
+import { api, formatApiError } from './api.js';
 import { $, $$, debounce } from './dom.js';
 import { storage } from './storage.js';
 import { initRouter } from './router.js';
@@ -77,8 +77,7 @@ async function buildPlan(profile, language) {
     renderBrief(result);
     renderAir();
   } catch (error) {
-    const details = error.details?.map((detail) => detail.message).join(' ');
-    message.textContent = details ? `${error.message} ${details}` : error.message;
+    message.textContent = formatApiError(error);
     $('#brief').textContent = error.message;
   } finally {
     button.disabled = false;

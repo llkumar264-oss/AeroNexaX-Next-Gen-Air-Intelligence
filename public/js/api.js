@@ -1,5 +1,6 @@
 /** Thin client for the backend API with timeouts and readable errors. */
 
+/** Error returned by the JSON API, carrying HTTP status and optional field details. */
 export class ApiError extends Error {
   constructor(message, status, details) {
     super(message);
@@ -7,6 +8,16 @@ export class ApiError extends Error {
     this.status = status;
     this.details = details;
   }
+}
+
+/**
+ * Format an API error together with any field-level validation details.
+ * @param {Error & { details?: { message: string }[] }} error
+ * @returns {string}
+ */
+export function formatApiError(error) {
+  const details = error.details?.map((detail) => detail.message).join(' ');
+  return details ? `${error.message} ${details}` : error.message;
 }
 
 async function request(path, { method = 'GET', body, timeoutMs = 30_000, signal, headers = {} } = {}) {
@@ -30,6 +41,7 @@ async function request(path, { method = 'GET', body, timeoutMs = 30_000, signal,
   return payload;
 }
 
+/** Typed API client wrapping all backend endpoints. */
 export const api = {
   meta: () => request('/api/meta', { timeoutMs: 5000 }),
   geocode: (query, signal) => request(`/api/geocode?q=${encodeURIComponent(query)}`, { signal, timeoutMs: 8000 }),

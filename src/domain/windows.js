@@ -5,6 +5,8 @@
  * exposure a lot.
  */
 
+import { round } from './math.js';
+
 const HOUR_MS = 3_600_000;
 
 /**
@@ -32,7 +34,7 @@ function toWindow(points) {
     end: endHour,
     startEpoch: points[0].epoch,
     endEpoch,
-    meanPm25: Math.round(mean * 10) / 10,
+    meanPm25: round(mean, 1),
   };
 }
 
@@ -65,7 +67,7 @@ export function findAirWindows(hourly, { now, horizonHours = 24, windowHours = 2
   return {
     best: toWindow(points.slice(best.index, best.index + windowHours)),
     worst: toWindow(points.slice(worst.index, worst.index + windowHours)),
-    mean: Math.round((total / points.length) * 10) / 10,
+    mean: round(total / points.length, 1),
   };
 }
 
@@ -91,8 +93,8 @@ export function dailyOutlook(hourly) {
       const mean = points.reduce((sum, p) => sum + p.pm25, 0) / points.length;
       return {
         date,
-        meanPm25: Math.round(mean * 10) / 10,
-        maxPm25: Math.round(Math.max(...points.map((p) => p.pm25))),
+        meanPm25: round(mean, 1),
+        maxPm25: round(Math.max(...points.map((p) => p.pm25))),
         cleanestHour: localClock(cleanest.time),
         isBest: false,
       };

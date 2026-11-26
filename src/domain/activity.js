@@ -6,6 +6,7 @@
 
 import { pm25Level, STANDARDS } from './aqi.js';
 import { BREATHING_RATE, N95_REAL_WORLD_FACTOR } from './exposure.js';
+import { round } from './math.js';
 import { findAirWindows, upcomingHours } from './windows.js';
 
 export const ACTIVITIES = Object.freeze({
@@ -30,8 +31,6 @@ const VERDICTS = Object.freeze([
   { id: 'indoors', label: 'Move it indoors', note: 'Very unhealthy even at the best time. Do this indoors today.' },
   { id: 'indoors', label: 'Move it indoors', note: 'Hazardous air. Avoid outdoor exertion entirely.' },
 ]);
-
-const round = (value) => Math.round(value);
 
 /**
  * @param {object} input

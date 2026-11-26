@@ -40,6 +40,10 @@ function withConfirmation(record, voterHash) {
   };
 }
 
+/**
+ * In-memory complaint store for local runs, tests, and single-instance deploys.
+ * @param {{ maxRecords?: number }} [options]
+ */
 export function createMemoryComplaintStore({ maxRecords = 5000 } = {}) {
   const records = new Map();
 

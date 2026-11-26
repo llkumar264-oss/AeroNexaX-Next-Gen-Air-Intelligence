@@ -40,17 +40,24 @@ export function svg(tag, attrs = {}, ...children) {
   return appendChildren(node, children);
 }
 
+/** Query the first element matching `selector` inside `root`. */
 export const $ = (selector, root = document) => root.querySelector(selector);
+
+/** Query all elements matching `selector` inside `root` as an array. */
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
+/** Clear `node` and append `children` safely as DOM nodes or text. */
 export function replaceChildren(node, ...children) {
   node.replaceChildren();
   return appendChildren(node, children);
 }
 
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
+
+/** Format a finite number for display, or return `'—'` otherwise. */
 export const fmt = (value) => (Number.isFinite(value) ? numberFormat.format(value) : '—');
 
+/** Delay invoking `fn` until `waitMs` ms after the last call. */
 export function debounce(fn, waitMs) {
   let timer;
   return (...args) => {

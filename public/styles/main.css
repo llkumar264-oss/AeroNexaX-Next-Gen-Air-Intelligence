@@ -35,6 +35,7 @@
   --warn: #fbbf24;
   --bad: #f87171;
   --review: #8ab4f8;
+  --strip-text: #0b1220;
   --gemini: linear-gradient(90deg, rgb(66 133 244 / 0.28), rgb(155 114 203 / 0.28), rgb(217 101 112 / 0.28));
   --accent: #5eead4;
   --haze: 0;
@@ -70,6 +71,7 @@
     --warn: #92400e;
     --bad: #b91c1c;
     --review: #1d4ed8;
+    --strip-text: #ffffff;
     --accent: #0f766e;
   }
 }
@@ -2132,7 +2134,7 @@ input[type='range'] {
   height: 52px;
   padding-bottom: 4px;
   border-radius: 6px;
-  color: #0b1220;
+  color: var(--strip-text);
   font-size: 0.7rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

@@ -30,7 +30,7 @@ export function initChat({ form, input, log, suggestions, ask }) {
 
   const append = (role, ...content) => {
     const item = el(
-      'li',
+      'div',
       { class: `msg msg--${role}` },
       el('span', { class: 'visually-hidden' }, role === 'user' ? 'You said:' : 'Assistant:'),
       ...content,
