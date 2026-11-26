@@ -1,0 +1,950 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Urban Air Quality Assistant: smog-season dashboard for families and communities</title>
+    <meta
+      name="description"
+      content="Live air quality, clean-air hours, a quantified household plan, an activity planner and a community pollution-report dashboard, with Gemini explanations in your language."
+    />
+    <meta name="theme-color" content="#0a101c" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="modulepreload" href="/shared/aqi.js" />
+    <link rel="modulepreload" href="/shared/exposure.js" />
+    <link rel="stylesheet" href="/styles/main.css" />
+    <script type="module" src="/js/main.js"></script>
+  </head>
+  <body data-level="none">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="sky" aria-hidden="true"><div class="sky__haze"></div></div>
+
+    <svg class="icon-defs" aria-hidden="true">
+      <symbol id="i-overview" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="9" rx="2" />
+        <rect x="14" y="3" width="7" height="5" rx="2" />
+        <rect x="14" y="12" width="7" height="9" rx="2" />
+        <rect x="3" y="16" width="7" height="5" rx="2" />
+      </symbol>
+      <symbol id="i-plan" viewBox="0 0 24 24">
+        <path d="M9 11l3 3 8-8" />
+        <path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
+      </symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24">
+        <circle cx="13" cy="4" r="2" />
+        <path d="M7 21l3-6 3 2v6M10 15l1-6 4 3h4M11 9l-4 1-2 4" />
+      </symbol>
+      <symbol id="i-lab" viewBox="0 0 24 24">
+        <path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+        <path d="M8 15c1.5-1 2.5 1 4 0s2.5 1 4 0" />
+      </symbol>
+      <symbol id="i-community" viewBox="0 0 24 24">
+        <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" />
+        <circle cx="12" cy="9.5" r="2.5" />
+      </symbol>
+      <symbol id="i-ask" viewBox="0 0 24 24">
+        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+        <path d="M9 10h6M9 14h4" />
+      </symbol>
+      <symbol id="i-star" viewBox="0 0 24 24">
+        <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z" />
+      </symbol>
+      <symbol id="i-share" viewBox="0 0 24 24">
+        <circle cx="18" cy="5" r="3" />
+        <circle cx="6" cy="12" r="3" />
+        <circle cx="18" cy="19" r="3" />
+        <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+      </symbol>
+      <symbol id="i-calendar" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18M8 3v4M16 3v4" />
+      </symbol>
+      <symbol id="i-locate" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <circle cx="12" cy="12" r="8" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </symbol>
+      <symbol id="i-search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" /></symbol>
+      <symbol id="i-sparkle" viewBox="0 0 24 24">
+        <path
+          d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"
+        />
+      </symbol>
+    </svg>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="Main">
+        <a class="brand" href="#/overview">
+          <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+            <circle cx="16" cy="16" r="14" />
+            <path d="M7 13h12a3 3 0 1 0-3-3M7 18h16a3 3 0 1 1-3 3M7 23h7" />
+          </svg>
+          <span class="brand__name">Urban Air <small>Quality Assistant</small></span>
+        </a>
+        <nav class="nav" aria-label="Views">
+          <a href="#/overview" data-route="overview"
+            ><svg><use href="#i-overview" /></svg><span>Overview</span></a
+          >
+          <a href="#/plan" data-route="plan"
+            ><svg><use href="#i-plan" /></svg><span>My plan</span></a
+          >
+          <a href="#/activity" data-route="activity"
+            ><svg><use href="#i-activity" /></svg><span>Go outside?</span></a
+          >
+          <a href="#/lab" data-route="lab"
+            ><svg><use href="#i-lab" /></svg><span>Indoor lab</span></a
+          >
+          <a href="#/community" data-route="community"
+            ><svg><use href="#i-community" /></svg><span>Community</span></a
+          >
+          <a href="#/ask" data-route="ask"
+            ><svg><use href="#i-ask" /></svg><span>Ask AI</span></a
+          >
+        </nav>
+        <div class="sidebar__foot">
+          <div class="segmented" role="radiogroup" aria-label="Air quality index standard">
+            <label><input type="radio" name="standard" value="naqi" checked /><span>India NAQI</span></label>
+            <label><input type="radio" name="standard" value="us" /><span>US AQI</span></label>
+          </div>
+          <span class="ai-status" id="ai-status" role="status">Checking AI…</span>
+        </div>
+      </aside>
+
+      <div class="workspace">
+        <header class="appbar">
+          <form class="search" id="search-form" role="search" autocomplete="off">
+            <label class="visually-hidden" for="place-input">Search for your city or area</label>
+            <div class="search__field">
+              <svg aria-hidden="true"><use href="#i-search" /></svg>
+              <input
+                id="place-input"
+                type="text"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+                aria-controls="place-results"
+                placeholder="Search a city, area or neighbourhood…"
+                maxlength="80"
+                spellcheck="false"
+              />
+              <ul class="search__results" id="place-results" role="listbox" aria-label="Matching places" hidden></ul>
+            </div>
+            <button class="icon-btn" type="button" id="locate-btn" aria-label="Use my location" title="Use my location">
+              <svg aria-hidden="true"><use href="#i-locate" /></svg>
+            </button>
+          </form>
+          <div class="appbar__place" id="appbar-place" hidden>
+            <span class="place-chip" id="place-chip"></span>
+            <button
+              class="icon-btn"
+              type="button"
+              id="favorite-btn"
+              aria-pressed="false"
+              aria-label="Save this place"
+              title="Save this place"
+            >
+              <svg aria-hidden="true"><use href="#i-star" /></svg>
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              id="share-btn"
+              aria-label="Share today’s air alert"
+              title="Share today’s air alert"
+            >
+              <svg aria-hidden="true"><use href="#i-share" /></svg>
+            </button>
+            <button
+              class="icon-btn"
+              type="button"
+              id="calendar-btn"
+              aria-label="Add the clean-air window to your calendar"
+              title="Add clean-air window to calendar"
+            >
+              <svg aria-hidden="true"><use href="#i-calendar" /></svg>
+            </button>
+            <button class="icon-btn" type="button" id="refresh-btn" aria-label="Refresh air data" title="Refresh">
+              <svg aria-hidden="true"><use href="#i-refresh" /></svg>
+            </button>
+          </div>
+        </header>
+        <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+        <main id="main" tabindex="-1">
+          <!-- ============================ OVERVIEW ============================ -->
+          <section class="view" data-view="overview" aria-labelledby="overview-title">
+            <div class="onboarding" id="onboarding">
+              <p class="eyebrow">Winter smog companion</p>
+              <h1 id="overview-title">Know what you breathe.<br /><span>Change what you breathe.</span></h1>
+              <p class="onboarding__lead">
+                Live pollution, the cleanest hours of your day, a household plan that counts how much smog each change
+                saves you, and a community board for reporting pollution sources near you.
+              </p>
+              <div class="quick-places" role="group" aria-label="Popular cities">
+                <button type="button" class="chip" data-place="New Delhi" data-lat="28.6139" data-lon="77.209">
+                  New Delhi
+                </button>
+                <button type="button" class="chip" data-place="Lahore" data-lat="31.5204" data-lon="74.3587">
+                  Lahore
+                </button>
+                <button type="button" class="chip" data-place="Kolkata" data-lat="22.5726" data-lon="88.3639">
+                  Kolkata
+                </button>
+                <button type="button" class="chip" data-place="Lucknow" data-lat="26.8467" data-lon="80.9462">
+                  Lucknow
+                </button>
+                <button type="button" class="chip" data-place="Mumbai" data-lat="19.076" data-lon="72.8777">
+                  Mumbai
+                </button>
+                <button type="button" class="chip" data-place="Dhaka" data-lat="23.8103" data-lon="90.4125">
+                  Dhaka
+                </button>
+              </div>
+              <p class="form-message" id="search-message" role="alert"></p>
+              <ul class="feature-grid" aria-label="What you get">
+                <li>
+                  <svg aria-hidden="true"><use href="#i-overview" /></svg><strong>Live dashboard</strong
+                  ><span>NAQI and US AQI, a 4-day outlook, WHO comparison</span>
+                </li>
+                <li>
+                  <svg aria-hidden="true"><use href="#i-plan" /></svg><strong>Household plan</strong
+                  ><span>Every action measured in cigarettes avoided</span>
+                </li>
+                <li>
+                  <svg aria-hidden="true"><use href="#i-activity" /></svg><strong>Go outside?</strong
+                  ><span>The best time for a run, a walk or kids’ play</span>
+                </li>
+                <li>
+                  <svg aria-hidden="true"><use href="#i-community" /></svg><strong>Community reports</strong
+                  ><span>Report burning or dust. AI routes it and drafts the letter.</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="dashboard" id="dashboard" hidden>
+              <header class="view__header">
+                <div>
+                  <p class="eyebrow" id="place-name">—</p>
+                  <h2 class="view__title" id="dashboard-title">Air right now</h2>
+                  <p class="muted small" id="observed-at"></p>
+                </div>
+              </header>
+
+              <ul class="kpis" aria-label="Key numbers">
+                <li class="kpi kpi--index">
+                  <span class="kpi__label" id="kpi-index-label">Air quality index</span
+                  ><span class="kpi__value" id="kpi-index">—</span><span class="kpi__hint" id="kpi-index-hint"></span>
+                </li>
+                <li class="kpi">
+                  <span class="kpi__label">PM2.5 now</span
+                  ><span class="kpi__value"><span id="pm25-now">—</span><small>µg/m³</small></span
+                  ><span class="kpi__hint" id="kpi-who"></span>
+                </li>
+                <li class="kpi">
+                  <span class="kpi__label">Next 24 h breathes like</span
+                  ><span class="kpi__value"><span id="cigarettes-today">—</span><small>cigarettes</small></span
+                  ><span class="kpi__hint">per person, outdoors</span>
+                </li>
+                <li class="kpi">
+                  <span class="kpi__label">Cleanest window</span
+                  ><span class="kpi__value kpi__value--time" id="kpi-window">—</span
+                  ><span class="kpi__hint" id="kpi-window-hint"></span>
+                </li>
+                <li class="kpi">
+                  <a class="kpi__link" href="#/community"
+                    ><span class="kpi__label">Open reports within 5 km</span
+                    ><span class="kpi__value" id="kpi-reports">—</span
+                    ><span class="kpi__hint">View community board →</span></a
+                  >
+                </li>
+              </ul>
+
+              <div class="grid grid--hero">
+                <article class="card card--gauge">
+                  <h3 class="card__title">Index</h3>
+                  <div class="gauge" id="gauge"></div>
+                  <p class="dominant muted small" id="dominant"></p>
+                  <p class="advisory" id="advisory"></p>
+                </article>
+
+                <article class="card card--brief" aria-labelledby="brief-title" aria-live="polite">
+                  <header class="card__header">
+                    <h3 class="card__title" id="brief-title">
+                      <svg class="sparkle" aria-hidden="true"><use href="#i-sparkle" /></svg>Today’s AI brief
+                    </h3>
+                    <span class="badge" id="brief-source"></span>
+                  </header>
+                  <div class="brief" id="brief">
+                    <div class="skeleton"></div>
+                    <div class="skeleton skeleton--short"></div>
+                    <div class="skeleton"></div>
+                  </div>
+                  <a class="btn btn--ghost" href="#/plan">Open my full plan →</a>
+                </article>
+              </div>
+
+              <article class="card card--forecast" aria-labelledby="forecast-title">
+                <header class="card__header">
+                  <h3 id="forecast-title" class="card__title">Next 24 hours</h3>
+                  <ul class="legend" aria-hidden="true">
+                    <li><i class="legend__swatch legend__swatch--best"></i>Cleanest</li>
+                    <li><i class="legend__swatch legend__swatch--worst"></i>Peak</li>
+                    <li><i class="legend__swatch legend__swatch--who"></i>WHO guideline</li>
+                  </ul>
+                </header>
+                <div class="windows" id="windows"></div>
+                <figure class="forecast">
+                  <div class="forecast__chart" id="forecast-chart"></div>
+                  <figcaption class="visually-hidden" id="forecast-caption"></figcaption>
+                </figure>
+                <details class="data-table">
+                  <summary>Show hourly data as a table</summary>
+                  <div id="forecast-table"></div>
+                </details>
+              </article>
+
+              <div class="grid grid--two">
+                <article class="card" aria-labelledby="outlook-title">
+                  <h3 id="outlook-title" class="card__title">4-day outlook</h3>
+                  <p class="muted small">Daily average PM2.5. Plan outdoor events for the best day.</p>
+                  <ol class="outlook" id="outlook"></ol>
+                </article>
+                <article class="card" aria-labelledby="pollutants-title">
+                  <h3 id="pollutants-title" class="card__title">What’s in the air</h3>
+                  <p class="muted small">Compared with WHO guidelines</p>
+                  <ul class="pollutants" id="pollutants"></ul>
+                </article>
+              </div>
+
+              <article class="card" aria-labelledby="saved-title">
+                <header class="card__header">
+                  <h3 id="saved-title" class="card__title">Saved places</h3>
+                  <span class="muted small">Tap ☆ in the top bar to save a place</span>
+                </header>
+                <ul class="saved" id="saved-places"></ul>
+              </article>
+            </div>
+          </section>
+
+          <!-- ============================ PLAN ============================ -->
+          <section class="view" data-view="plan" aria-labelledby="plan-view-title" hidden>
+            <header class="view__header">
+              <div>
+                <p class="eyebrow">My clean-air plan</p>
+                <h2 class="view__title" id="plan-view-title">Built for your household</h2>
+                <p class="muted">Your details stay on this device. Change anything and rebuild the plan.</p>
+              </div>
+            </header>
+
+            <div class="plan-layout">
+              <form class="profile card" id="profile-form" novalidate>
+                <details open>
+                  <summary>Who lives here</summary>
+                  <label class="field">
+                    <span>People at home</span>
+                    <input
+                      type="number"
+                      name="household.size"
+                      min="1"
+                      max="20"
+                      value="4"
+                      inputmode="numeric"
+                      required
+                    />
+                  </label>
+                  <div class="field">
+                    <span id="sensitive-label">Anyone who needs extra care?</span>
+                    <div class="toggles" role="group" aria-labelledby="sensitive-label">
+                      <label class="toggle"
+                        ><input type="checkbox" name="household.children" /><span>Children</span></label
+                      >
+                      <label class="toggle"
+                        ><input type="checkbox" name="household.elderly" /><span>Over 65</span></label
+                      >
+                      <label class="toggle"
+                        ><input type="checkbox" name="household.pregnant" /><span>Pregnant</span></label
+                      >
+                      <label class="toggle"
+                        ><input type="checkbox" name="household.respiratory" /><span>Asthma / COPD</span></label
+                      >
+                      <label class="toggle"
+                        ><input type="checkbox" name="household.heart" /><span>Heart condition</span></label
+                      >
+                    </div>
+                  </div>
+                  <label class="field">
+                    <span>Outdoor exercise per day</span>
+                    <span class="range">
+                      <input
+                        type="range"
+                        name="lifestyle.exerciseMinutes"
+                        min="0"
+                        max="120"
+                        step="5"
+                        value="30"
+                        aria-describedby="exercise-out"
+                      />
+                      <output id="exercise-out" data-suffix=" min">30 min</output>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>Other time outdoors</span>
+                    <span class="range">
+                      <input
+                        type="range"
+                        name="lifestyle.errandHours"
+                        min="0"
+                        max="8"
+                        step="0.5"
+                        value="1"
+                        aria-describedby="errand-out"
+                      />
+                      <output id="errand-out" data-suffix=" h">1 h</output>
+                    </span>
+                  </label>
+                </details>
+
+                <details open>
+                  <summary>Getting around</summary>
+                  <label class="field">
+                    <span>Main commute</span>
+                    <select name="commute.mode">
+                      <option value="car">Car</option>
+                      <option value="two_wheeler" selected>Two-wheeler</option>
+                      <option value="auto">Auto-rickshaw</option>
+                      <option value="bus">Bus</option>
+                      <option value="metro">Metro / train</option>
+                      <option value="bicycle">Bicycle</option>
+                      <option value="walk">Walking</option>
+                      <option value="wfh">Work or study from home</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Distance, one way</span>
+                    <span class="range">
+                      <input
+                        type="range"
+                        name="commute.distanceKm"
+                        min="0"
+                        max="60"
+                        step="1"
+                        value="10"
+                        aria-describedby="distance-out"
+                      />
+                      <output id="distance-out" data-suffix=" km">10 km</output>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>Commute days per week</span>
+                    <span class="range">
+                      <input
+                        type="range"
+                        name="commute.daysPerWeek"
+                        min="0"
+                        max="7"
+                        step="1"
+                        value="5"
+                        aria-describedby="days-out"
+                      />
+                      <output id="days-out" data-suffix=" days">5 days</output>
+                    </span>
+                  </label>
+                </details>
+
+                <details open>
+                  <summary>Your home</summary>
+                  <label class="field">
+                    <span>Size of the room you sleep in</span>
+                    <span class="range">
+                      <input
+                        type="range"
+                        name="home.roomAreaM2"
+                        min="6"
+                        max="60"
+                        step="1"
+                        value="14"
+                        aria-describedby="area-out"
+                      />
+                      <output id="area-out" data-suffix=" m²">14 m²</output>
+                    </span>
+                  </label>
+                  <label class="field">
+                    <span>Windows and doors</span>
+                    <select name="home.ventilation">
+                      <option value="tight">Well sealed</option>
+                      <option value="average">Some gaps</option>
+                      <option value="leaky" selected>Draughty, with visible gaps</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Air purifier CADR <small class="muted">(0 if none; m³/h on the box)</small></span>
+                    <input
+                      type="number"
+                      name="home.purifierCadr"
+                      min="0"
+                      max="3000"
+                      step="10"
+                      value="0"
+                      inputmode="numeric"
+                    />
+                  </label>
+                  <label class="field">
+                    <span>Cooking fuel</span>
+                    <select name="home.cookingFuel">
+                      <option value="lpg" selected>LPG / PNG gas</option>
+                      <option value="induction">Induction / electric</option>
+                      <option value="biomass">Wood, dung or coal</option>
+                    </select>
+                  </label>
+                  <label class="field">
+                    <span>Winter heating</span>
+                    <select name="home.heating">
+                      <option value="none" selected>None</option>
+                      <option value="electric">Electric or oil heater</option>
+                      <option value="brazier">Coal or wood (angithi)</option>
+                    </select>
+                  </label>
+                  <div class="toggles" role="group" aria-label="Home habits">
+                    <label class="toggle"
+                      ><input type="checkbox" name="home.kitchenExhaust" /><span>Kitchen chimney</span></label
+                    >
+                    <label class="toggle"
+                      ><input type="checkbox" name="home.incense" /><span>Incense / coils</span></label
+                    >
+                    <label class="toggle"
+                      ><input type="checkbox" name="home.smokingIndoors" /><span>Smoking indoors</span></label
+                    >
+                  </div>
+                </details>
+
+                <label class="field">
+                  <span>Language for AI explanations</span>
+                  <select name="language">
+                    <option value="en" selected>English</option>
+                    <option value="hi" lang="hi">हिन्दी (Hindi)</option>
+                    <option value="bn" lang="bn">বাংলা (Bengali)</option>
+                    <option value="mr" lang="mr">मराठी (Marathi)</option>
+                    <option value="ta" lang="ta">தமிழ் (Tamil)</option>
+                    <option value="te" lang="te">తెలుగు (Telugu)</option>
+                    <option value="pa" lang="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+                    <option value="ur" lang="ur">اردو (Urdu)</option>
+                  </select>
+                </label>
+                <button class="btn btn--primary btn--block" type="submit" id="plan-btn">Rebuild my plan</button>
+                <p class="form-message" id="profile-message" role="alert"></p>
+              </form>
+
+              <div class="plan" id="plan" aria-live="polite" aria-busy="false">
+                <div class="empty" id="plan-empty">
+                  <p>Choose a location to build your plan.</p>
+                </div>
+                <div id="plan-body" hidden>
+                  <header class="plan__header">
+                    <p class="eyebrow">Your plan <span class="badge" id="plan-source"></span></p>
+                    <h3 class="plan__title" id="plan-title" tabindex="-1">—</h3>
+                    <p class="plan__summary" id="plan-summary"></p>
+                    <p class="callout" id="plan-caution" hidden></p>
+                  </header>
+
+                  <div class="impact card">
+                    <p class="muted small">Smog you breathe, per person per day, in cigarette equivalents</p>
+                    <div class="impact__compare">
+                      <div><span class="impact__big" id="impact-before">—</span><span class="muted">today</span></div>
+                      <svg viewBox="0 0 40 16" aria-hidden="true"><path d="M2 8h34m-6-6 6 6-6 6" /></svg>
+                      <div>
+                        <span class="impact__big impact__big--good" id="impact-after">—</span
+                        ><span class="muted">with this plan</span>
+                      </div>
+                    </div>
+                    <div class="dose-bars" id="dose-bars"></div>
+                  </div>
+                  <dl class="impact__stats">
+                    <div class="card">
+                      <dt>Less PM2.5 breathed in</dt>
+                      <dd id="impact-pct">—</dd>
+                    </div>
+                    <div class="card">
+                      <dt>Cigarettes avoided / week</dt>
+                      <dd id="impact-cigs">—</dd>
+                    </div>
+                    <div class="card">
+                      <dt>CO₂ avoided / week</dt>
+                      <dd id="impact-co2">—</dd>
+                    </div>
+                    <div class="card">
+                      <dt>You’ve pledged to avoid</dt>
+                      <dd id="impact-committed">0</dd>
+                    </div>
+                  </dl>
+
+                  <h4 class="subhead">Today, hour by hour</h4>
+                  <ol class="timeline" id="timeline"></ol>
+
+                  <div class="subhead-row">
+                    <h4 class="subhead">Actions, most impact first</h4>
+                    <div class="filters" id="action-filters" role="group" aria-label="Filter actions by category"></div>
+                  </div>
+                  <ul class="actions" id="actions"></ul>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================ ACTIVITY ============================ -->
+          <section class="view" data-view="activity" aria-labelledby="activity-title" hidden>
+            <header class="view__header">
+              <div>
+                <p class="eyebrow">Go outside?</p>
+                <h2 class="view__title" id="activity-title">Find the safest time for what you have planned</h2>
+                <p class="muted">
+                  Breathing hard multiplies the dose. A run delivers about six times more particles per minute than
+                  resting.
+                </p>
+              </div>
+            </header>
+            <div class="activity">
+              <form class="card activity__controls" id="activity-form">
+                <fieldset class="field">
+                  <legend>Activity</legend>
+                  <div class="choice-grid">
+                    <label class="choice"
+                      ><input type="radio" name="activity" value="walk" checked /><span>Walk</span></label
+                    >
+                    <label class="choice"
+                      ><input type="radio" name="activity" value="run" /><span>Run / workout</span></label
+                    >
+                    <label class="choice"
+                      ><input type="radio" name="activity" value="cycle" /><span>Cycling</span></label
+                    >
+                    <label class="choice"
+                      ><input type="radio" name="activity" value="kids_play" /><span>Kids’ play</span></label
+                    >
+                    <label class="choice"
+                      ><input type="radio" name="activity" value="school_run" /><span>School run</span></label
+                    >
+                    <label class="choice"
+                      ><input type="radio" name="activity" value="outdoor_event" /><span>Outdoor event</span></label
+                    >
+                  </div>
+                </fieldset>
+                <label class="field">
+                  <span>How long?</span>
+                  <span class="range">
+                    <input
+                      type="range"
+                      name="duration"
+                      min="15"
+                      max="240"
+                      step="15"
+                      value="45"
+                      aria-describedby="duration-out"
+                    />
+                    <output id="duration-out" data-suffix=" min">45 min</output>
+                  </span>
+                </label>
+              </form>
+              <div class="card activity__result" id="activity-result" aria-live="polite">
+                <p class="empty">Choose a location to see the best time.</p>
+              </div>
+            </div>
+            <article class="card">
+              <h3 class="card__title">Hour by hour</h3>
+              <p class="muted small">Green is good to go. Red and purple mean move it indoors.</p>
+              <ol class="strip" id="activity-strip" aria-label="Suitability by hour"></ol>
+            </article>
+          </section>
+
+          <!-- ============================ LAB ============================ -->
+          <section class="view" data-view="lab" aria-labelledby="lab-title" hidden>
+            <header class="view__header">
+              <div>
+                <p class="eyebrow">Indoor air lab</p>
+                <h2 class="view__title" id="lab-title">Try out changes to your room</h2>
+                <p class="muted">
+                  A live physics model of one room. Change something and watch the air inside respond.
+                </p>
+              </div>
+            </header>
+            <div class="lab">
+              <form class="card lab__controls" id="lab-form">
+                <label class="field">
+                  <span>Outdoor PM2.5</span>
+                  <span class="range">
+                    <input
+                      type="range"
+                      name="outdoor"
+                      min="0"
+                      max="600"
+                      step="5"
+                      value="150"
+                      aria-describedby="lab-outdoor-out"
+                    />
+                    <output id="lab-outdoor-out" data-suffix=" µg/m³">150 µg/m³</output>
+                  </span>
+                </label>
+                <label class="field">
+                  <span>Room size</span>
+                  <span class="range">
+                    <input
+                      type="range"
+                      name="area"
+                      min="6"
+                      max="60"
+                      step="1"
+                      value="14"
+                      aria-describedby="lab-area-out"
+                    />
+                    <output id="lab-area-out" data-suffix=" m²">14 m²</output>
+                  </span>
+                </label>
+                <fieldset class="field">
+                  <legend>Windows</legend>
+                  <div class="segmented segmented--wide">
+                    <label><input type="radio" name="ventilation" value="tight" /><span>Sealed</span></label>
+                    <label><input type="radio" name="ventilation" value="average" checked /><span>Closed</span></label>
+                    <label><input type="radio" name="ventilation" value="leaky" /><span>Draughty</span></label>
+                    <label><input type="radio" name="ventilation" value="open" /><span>Open</span></label>
+                  </div>
+                </fieldset>
+                <label class="field">
+                  <span>Purifier or filter box CADR</span>
+                  <span class="range">
+                    <input
+                      type="range"
+                      name="cadr"
+                      min="0"
+                      max="1000"
+                      step="10"
+                      value="0"
+                      aria-describedby="lab-cadr-out"
+                    />
+                    <output id="lab-cadr-out" data-suffix=" m³/h">0 m³/h</output>
+                  </span>
+                </label>
+                <div class="toggles" role="group" aria-label="Happening in the room right now">
+                  <label class="toggle"
+                    ><input type="checkbox" name="source" value="lpgCooking" /><span>Cooking</span></label
+                  >
+                  <label class="toggle"
+                    ><input type="checkbox" name="source" value="incense" /><span>Incense / coil</span></label
+                  >
+                  <label class="toggle"
+                    ><input type="checkbox" name="source" value="smoking" /><span>Smoking</span></label
+                  >
+                  <label class="toggle"
+                    ><input type="checkbox" name="source" value="brazier" /><span>Angithi</span></label
+                  >
+                </div>
+              </form>
+              <div class="card lab__result" aria-live="polite">
+                <p class="muted small">Inside the room, once it settles</p>
+                <p class="lab__value"><span id="lab-indoor">—</span> <small>µg/m³ PM2.5</small></p>
+                <p class="lab__label" id="lab-label"></p>
+                <div class="lab__bars" id="lab-bars"></div>
+                <p class="lab__note" id="lab-note"></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================ COMMUNITY ============================ -->
+          <section class="view" data-view="community" aria-labelledby="community-title" hidden>
+            <header class="view__header">
+              <div>
+                <p class="eyebrow">Community air watch</p>
+                <h2 class="view__title" id="community-title">Report pollution sources near you</h2>
+                <p class="muted">
+                  Report garbage burning, construction dust or smoky vehicles. AI routes each report to the right office
+                  and drafts a complaint letter. Neighbours confirm reports instead of filing duplicates.
+                </p>
+              </div>
+              <label class="field field--inline">
+                <span>Radius</span>
+                <select id="radius-select">
+                  <option value="1">1 km</option>
+                  <option value="3">3 km</option>
+                  <option value="5" selected>5 km</option>
+                  <option value="8">8 km</option>
+                </select>
+              </label>
+            </header>
+
+            <ul class="kpis kpis--four" aria-label="Community numbers">
+              <li class="kpi">
+                <span class="kpi__label">Reports in radius</span><span class="kpi__value" id="c-total">—</span>
+              </li>
+              <li class="kpi"><span class="kpi__label">Open</span><span class="kpi__value" id="c-open">—</span></li>
+              <li class="kpi">
+                <span class="kpi__label">Resolved</span><span class="kpi__value" id="c-resolved">—</span>
+              </li>
+              <li class="kpi">
+                <span class="kpi__label">Neighbour confirmations</span
+                ><span class="kpi__value" id="c-confirmations">—</span>
+              </li>
+            </ul>
+
+            <div class="community">
+              <form class="card report-form" id="report-form" novalidate>
+                <h3 class="card__title">New report</h3>
+                <fieldset class="field">
+                  <legend>What are you seeing?</legend>
+                  <div class="choice-grid choice-grid--compact" id="category-choices"></div>
+                </fieldset>
+                <label class="field">
+                  <span>Describe it <small class="muted" id="desc-count">0 / 600</small></span>
+                  <textarea
+                    name="description"
+                    rows="3"
+                    maxlength="600"
+                    minlength="10"
+                    required
+                    placeholder="e.g. Plastic and leaves burnt every evening behind the vegetable market"
+                  ></textarea>
+                </label>
+                <fieldset class="field">
+                  <legend>How bad is it? <small class="muted">(optional)</small></legend>
+                  <div class="segmented segmented--wide">
+                    <label><input type="radio" name="severity" value="" checked /><span>Skip</span></label>
+                    <label><input type="radio" name="severity" value="1" /><span>1</span></label>
+                    <label><input type="radio" name="severity" value="2" /><span>2</span></label>
+                    <label><input type="radio" name="severity" value="3" /><span>3</span></label>
+                    <label><input type="radio" name="severity" value="4" /><span>4</span></label>
+                    <label><input type="radio" name="severity" value="5" /><span>5</span></label>
+                  </div>
+                </fieldset>
+                <p class="muted small" id="report-location">
+                  Reports are pinned to your selected place, to about 100 m.
+                </p>
+                <button class="btn btn--primary btn--block" type="submit" id="report-btn">Submit report</button>
+                <p class="form-message" id="report-message" role="alert"></p>
+                <div class="triage" id="triage" hidden></div>
+              </form>
+
+              <div class="community__board">
+                <div class="grid grid--two">
+                  <article class="card" aria-labelledby="radar-title">
+                    <h3 class="card__title" id="radar-title">Around you</h3>
+                    <div class="radar" id="radar"></div>
+                  </article>
+                  <article class="card" aria-labelledby="breakdown-title">
+                    <h3 class="card__title" id="breakdown-title">What people report</h3>
+                    <ul class="bars" id="category-bars"></ul>
+                    <h4 class="subhead subhead--small">Last 7 days</h4>
+                    <ol class="trend" id="trend" aria-label="Reports per day, last 7 days"></ol>
+                  </article>
+                </div>
+
+                <article class="card" aria-labelledby="reports-title">
+                  <header class="card__header">
+                    <h3 class="card__title" id="reports-title">Reports</h3>
+                    <div class="filters">
+                      <label class="visually-hidden" for="status-filter">Filter by status</label>
+                      <select id="status-filter" class="select-sm">
+                        <option value="">All statuses</option>
+                        <option value="open">Open</option>
+                        <option value="in_review">In review</option>
+                        <option value="resolved">Resolved</option>
+                      </select>
+                      <label class="visually-hidden" for="category-filter">Filter by type</label>
+                      <select id="category-filter" class="select-sm">
+                        <option value="">All types</option>
+                      </select>
+                    </div>
+                  </header>
+                  <ul class="reports" id="reports"></ul>
+                  <details class="moderator" id="moderator" hidden>
+                    <summary>Moderator access</summary>
+                    <form id="moderator-form" class="moderator__form">
+                      <label class="visually-hidden" for="moderator-token">Moderator token</label>
+                      <input id="moderator-token" type="password" autocomplete="off" placeholder="Moderator token" />
+                      <button class="btn" type="submit">Unlock</button>
+                    </form>
+                  </details>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================ ASK ============================ -->
+          <section class="view" data-view="ask" aria-labelledby="ask-title" hidden>
+            <header class="view__header">
+              <div>
+                <p class="eyebrow">Ask the assistant</p>
+                <h2 class="view__title" id="ask-title">Questions about today’s air?</h2>
+                <p class="muted">Gemini answers using your live air data and your household details.</p>
+              </div>
+            </header>
+            <div class="card chat">
+              <div class="suggestions" id="suggestions" role="group" aria-label="Suggested questions">
+                <button type="button" class="chip">Is it safe for my kids to play outside this evening?</button>
+                <button type="button" class="chip">Which mask should I buy, and how do I check the fit?</button>
+                <button type="button" class="chip">How do I build a DIY filter box cheaply?</button>
+                <button type="button" class="chip">What low-emission swaps can my family make this week?</button>
+              </div>
+              <ol class="chat__log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></ol>
+              <form class="chat__form" id="chat-form">
+                <label class="visually-hidden" for="chat-input">Your question</label>
+                <input
+                  id="chat-input"
+                  name="question"
+                  type="text"
+                  maxlength="500"
+                  placeholder="Ask anything about smog, health or your home…"
+                  required
+                />
+                <button class="btn btn--primary" type="submit">Ask</button>
+              </form>
+            </div>
+
+            <h3 class="subhead subhead--spaced">Myth vs fact</h3>
+            <div class="myths">
+              <details class="card myth">
+                <summary>“Houseplants will clean my air.”</summary>
+                <p>
+                  You would need hundreds of plants per room to match even a modest filter. Plants are lovely. They are
+                  not filtration.
+                </p>
+              </details>
+              <details class="card myth">
+                <summary>“A surgical or cloth mask is enough.”</summary>
+                <p>
+                  Fine particles slip through and around loose masks. Only a sealed N95, FFP2 or KN95 meaningfully cuts
+                  what you inhale.
+                </p>
+              </details>
+              <details class="card myth">
+                <summary>“Morning walks are healthiest.”</summary>
+                <p>
+                  On winter smog days, early mornings are often the worst hours because of the night inversion. Check
+                  your cleanest window.
+                </p>
+              </details>
+              <details class="card myth">
+                <summary>“The air inside is automatically safe.”</summary>
+                <p>
+                  Without filtration, indoor PM2.5 often sits at half or more of outdoor levels, and cooking, incense or
+                  an angithi can push it far higher.
+                </p>
+              </details>
+            </div>
+          </section>
+        </main>
+
+        <footer class="footer">
+          <p>
+            Air data: <a href="https://open-meteo.com/en/docs/air-quality-api" rel="noopener">Open-Meteo</a>
+            (Copernicus CAMS). Indices follow CPCB NAQI and the US EPA AQI (2024). AI by Google Gemini.
+          </p>
+          <p class="muted small">
+            Model estimates, not a sensor reading. Not medical advice. Get urgent help for chest pain or severe
+            breathlessness.
+          </p>
+        </footer>
+      </div>
+    </div>
+  </body>
+</html>

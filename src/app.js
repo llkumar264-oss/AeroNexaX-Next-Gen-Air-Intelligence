@@ -1,0 +1,105 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import helmet from 'helmet';
+import compression from 'compression';
+import { rateLimit } from 'express-rate-limit';
+import { createApiRouter } from './routes/api.js';
+import { createComplaintsRouter } from './routes/complaints.js';
+import { HttpError } from './lib/errors.js';
+
+const rootDir = path.dirname(fileURLToPath(import.meta.url));
+const publicDir = path.join(rootDir, '..', 'public');
+const domainDir = path.join(rootDir, 'domain');
+
+const securityHeaders = helmet({
+  contentSecurityPolicy: {
+    useDefaults: true,
+    directives: {
+      'default-src': ["'self'"],
+      'script-src': ["'self'"],
+      'style-src': ["'self'"],
+      'img-src': ["'self'", 'data:'],
+      'connect-src': ["'self'"],
+      'object-src': ["'none'"],
+      'frame-ancestors': ["'none'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+});
+
+/** Geolocation is used on purpose. Everything else is switched off. */
+const permissionsPolicy = (_req, res, next) => {
+  res.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=(), usb=()');
+  next();
+};
+
+function limiter({ windowMs, limit }) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: (_req, _res, next) => next(new HttpError(429, 'Too many requests. Please wait a minute and try again.')),
+  });
+}
+
+/**
+ * Build the Express app. Every dependency is injected, so tests can run the
+ * real HTTP stack against fake upstream services.
+ * @param {{ config: object, logger: object, airQuality: object, geocoding: object, assistant: object, complaints: object }} deps
+ */
+export function createApp({ config, logger, airQuality, geocoding, assistant, complaints }) {
+  const app = express();
+  app.disable('x-powered-by');
+  // Cloud Run sits behind one Google front-end proxy. Trust it for client IPs.
+  app.set('trust proxy', 1);
+
+  app.use(securityHeaders, permissionsPolicy, compression());
+
+  app.get('/healthz', (_req, res) => res.json({ status: 'ok' }));
+
+  const apiLimiter = limiter({ windowMs: config.rateLimit.windowMs, limit: config.rateLimit.apiPerWindow });
+  const aiLimiter = limiter({ windowMs: config.rateLimit.windowMs, limit: config.rateLimit.aiPerWindow });
+  const reportLimiter = limiter({ windowMs: 10 * 60_000, limit: config.rateLimit.reportsPerTenMinutes });
+  const meta = { aiEnabled: assistant.enabled, moderation: Boolean(config.complaints.adminToken) };
+
+  app.use('/api', apiLimiter, express.json({ limit: '16kb' }));
+  app.use(
+    '/api/complaints',
+    createComplaintsRouter({ complaints, airQuality, reportLimiter, adminToken: config.complaints.adminToken }),
+  );
+  app.use('/api', createApiRouter({ airQuality, geocoding, assistant, aiLimiter, meta }));
+  app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
+
+  // Shared pure modules, so the browser runs exactly the server's maths.
+  app.use('/shared', express.static(domainDir, { maxAge: '1h', index: false }));
+  app.use(
+    express.static(publicDir, {
+      maxAge: '1h',
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+      },
+    }),
+  );
+
+  // Centralised error handler: safe messages out, full detail only in logs.
+  // Express recognises error handlers by their four-argument signature.
+  app.use((error, req, res, _next) => {
+    const isBadJson = error.type === 'entity.parse.failed' || error.type === 'entity.too.large';
+    const status = isBadJson ? 400 : (error.status ?? 500);
+    const message = isBadJson
+      ? 'The request body could not be read.'
+      : error instanceof HttpError
+        ? error.message
+        : 'Something went wrong on our side.';
+
+    if (status >= 500) {
+      logger.error('request.failed', { path: req.path, status, error: error.message, cause: error.cause?.message });
+    }
+    res.status(status).json({ error: { message, details: error.details } });
+  });
+
+  return app;
+}

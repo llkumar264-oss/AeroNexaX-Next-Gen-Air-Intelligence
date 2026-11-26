@@ -1,0 +1,14 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+test
+coverage
+*.md
+eslint.config.js
+.prettierrc.json
+Dockerfile
+.dockerignore

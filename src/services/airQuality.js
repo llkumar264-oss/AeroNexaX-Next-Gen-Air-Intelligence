@@ -1,0 +1,84 @@
+import { TtlCache } from '../lib/cache.js';
+import { dailyOutlook, findAirWindows } from '../domain/windows.js';
+
+const CURRENT_FIELDS = ['pm2_5', 'pm10', 'nitrogen_dioxide', 'ozone', 'sulphur_dioxide', 'carbon_monoxide'];
+const HOURLY_FIELDS = ['pm2_5', 'pm10'];
+
+/** Open-Meteo field → our pollutant key. */
+const FIELD_MAP = Object.freeze({
+  pm2_5: 'pm25',
+  pm10: 'pm10',
+  nitrogen_dioxide: 'no2',
+  ozone: 'o3',
+  sulphur_dioxide: 'so2',
+  carbon_monoxide: 'co',
+});
+
+const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
+
+/**
+ * Coordinates are rounded to ~1 km before lookup. The model grid is coarser
+ * than that anyway, so neighbours share cache entries, and precise locations
+ * are never sent upstream.
+ */
+export const coordinateKey = (lat, lon) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
+
+/** Convert an Open-Meteo response into the app's normalised shape. */
+export function normalizeConditions(payload) {
+  const offsetMs = (payload.utc_offset_seconds ?? 0) * 1000;
+  const pollutants = Object.fromEntries(
+    CURRENT_FIELDS.map((field) => [FIELD_MAP[field], finiteOrNull(payload.current?.[field])]),
+  );
+
+  const times = payload.hourly?.time ?? [];
+  const hourly = times.map((time, index) => ({
+    time,
+    epoch: Date.parse(`${time}:00Z`) - offsetMs,
+    pm25: finiteOrNull(payload.hourly.pm2_5?.[index]),
+    pm10: finiteOrNull(payload.hourly.pm10?.[index]),
+  }));
+
+  return {
+    coordinates: { lat: payload.latitude, lon: payload.longitude },
+    timezone: payload.timezone ?? 'UTC',
+    observedAt: payload.current?.time ?? null,
+    pollutants,
+    hourly,
+  };
+}
+
+/**
+ * @param {{ fetchJson: Function, baseUrl: string, ttlMs?: number, now?: () => number }} deps
+ */
+export function createAirQualityService({ fetchJson, baseUrl, ttlMs = 10 * 60_000, now = Date.now }) {
+  const cache = new TtlCache({ ttlMs, maxEntries: 1000, now });
+
+  async function fetchConditions(lat, lon) {
+    const url = new URL(baseUrl);
+    url.search = new URLSearchParams({
+      latitude: lat.toFixed(2),
+      longitude: lon.toFixed(2),
+      current: CURRENT_FIELDS.join(','),
+      hourly: HOURLY_FIELDS.join(','),
+      forecast_days: '4',
+      past_days: '0',
+      timezone: 'auto',
+    }).toString();
+    return normalizeConditions(await fetchJson('Air-quality service', url));
+  }
+
+  return {
+    /**
+     * Current pollutants, a 24 h forecast with its clean and dirty windows,
+     * and a multi-day outlook.
+     * @param {number} lat
+     * @param {number} lon
+     */
+    async getConditions(lat, lon) {
+      const conditions = await cache.getOrCompute(coordinateKey(lat, lon), () => fetchConditions(lat, lon));
+      const windows = findAirWindows(conditions.hourly, { now: now() });
+      const horizon = conditions.hourly.filter((point) => point.epoch > now() - 3_600_000).slice(0, 24);
+      return { ...conditions, hourly: horizon, windows, outlook: dailyOutlook(conditions.hourly) };
+    },
+  };
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Urban Air Quality Assistant",
+  "short_name": "Urban Air",
+  "description": "Live smog data and a quantified household plan to breathe cleaner air.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
