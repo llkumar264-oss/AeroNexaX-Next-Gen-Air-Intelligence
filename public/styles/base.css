@@ -8,7 +8,7 @@
 
 html {
   scroll-padding-top: 5rem;
-  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -73,7 +73,6 @@ svg {
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
 }
@@ -98,9 +97,11 @@ svg {
 .muted {
   color: var(--muted);
 }
+
 .small {
   font-size: 0.85rem;
 }
+
 .good {
   color: var(--good);
 }
@@ -131,9 +132,9 @@ svg {
   inset: -10%;
   opacity: var(--haze);
   background:
-    radial-gradient(40% 30% at 20% 30%, rgb(176 160 132 / 0.9), transparent 70%),
-    radial-gradient(45% 35% at 80% 20%, rgb(150 140 120 / 0.8), transparent 70%),
-    radial-gradient(50% 40% at 50% 80%, rgb(168 152 128 / 0.7), transparent 70%);
+    radial-gradient(40% 30% at 20% 30%, rgb(176 160 132 / 90%), transparent 70%),
+    radial-gradient(45% 35% at 80% 20%, rgb(150 140 120 / 80%), transparent 70%),
+    radial-gradient(50% 40% at 50% 80%, rgb(168 152 128 / 70%), transparent 70%);
   filter: blur(40px);
   transition: opacity 1.2s var(--ease);
   animation: drift 40s ease-in-out infinite alternate;

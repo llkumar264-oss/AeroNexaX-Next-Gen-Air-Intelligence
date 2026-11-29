@@ -135,8 +135,11 @@
               />
               <ul class="search__results" id="place-results" role="listbox" aria-label="Matching places" hidden></ul>
             </div>
+            <button class="icon-btn" type="submit" aria-label="Search place" title="Search place">
+              <svg aria-hidden="true" focusable="false"><use href="#i-search" /></svg>
+            </button>
             <button class="icon-btn" type="button" id="locate-btn" aria-label="Use my location" title="Use my location">
-              <svg aria-hidden="true"><use href="#i-locate" /></svg>
+              <svg aria-hidden="true" focusable="false"><use href="#i-locate" /></svg>
             </button>
           </form>
           <div class="appbar__place" id="appbar-place" hidden>
@@ -378,10 +381,11 @@
                       >
                     </div>
                   </div>
-                  <label class="field">
-                    <span>Outdoor exercise per day</span>
+                  <div class="field">
+                    <label for="f-exercise">Outdoor exercise per day</label>
                     <span class="range">
                       <input
+                        id="f-exercise"
                         type="range"
                         name="lifestyle.exerciseMinutes"
                         min="0"
@@ -392,11 +396,12 @@
                       />
                       <output id="exercise-out" data-suffix=" min">30 min</output>
                     </span>
-                  </label>
-                  <label class="field">
-                    <span>Other time outdoors</span>
+                  </div>
+                  <div class="field">
+                    <label for="f-errands">Other time outdoors</label>
                     <span class="range">
                       <input
+                        id="f-errands"
                         type="range"
                         name="lifestyle.errandHours"
                         min="0"
@@ -407,7 +412,7 @@
                       />
                       <output id="errand-out" data-suffix=" h">1 h</output>
                     </span>
-                  </label>
+                  </div>
                 </details>
 
                 <details open>
@@ -425,10 +430,11 @@
                       <option value="wfh">Work or study from home</option>
                     </select>
                   </label>
-                  <label class="field">
-                    <span>Distance, one way</span>
+                  <div class="field">
+                    <label for="f-distance">Distance, one way</label>
                     <span class="range">
                       <input
+                        id="f-distance"
                         type="range"
                         name="commute.distanceKm"
                         min="0"
@@ -439,11 +445,12 @@
                       />
                       <output id="distance-out" data-suffix=" km">10 km</output>
                     </span>
-                  </label>
-                  <label class="field">
-                    <span>Commute days per week</span>
+                  </div>
+                  <div class="field">
+                    <label for="f-days">Commute days per week</label>
                     <span class="range">
                       <input
+                        id="f-days"
                         type="range"
                         name="commute.daysPerWeek"
                         min="0"
@@ -454,15 +461,16 @@
                       />
                       <output id="days-out" data-suffix=" days">5 days</output>
                     </span>
-                  </label>
+                  </div>
                 </details>
 
                 <details open>
                   <summary>Your home</summary>
-                  <label class="field">
-                    <span>Size of the room you sleep in</span>
+                  <div class="field">
+                    <label for="f-area">Size of the room you sleep in</label>
                     <span class="range">
                       <input
+                        id="f-area"
                         type="range"
                         name="home.roomAreaM2"
                         min="6"
@@ -473,7 +481,7 @@
                       />
                       <output id="area-out" data-suffix=" m²">14 m²</output>
                     </span>
-                  </label>
+                  </div>
                   <label class="field">
                     <span>Windows and doors</span>
                     <select name="home.ventilation">
@@ -633,10 +641,11 @@
                     >
                   </div>
                 </fieldset>
-                <label class="field">
-                  <span>How long?</span>
+                <div class="field">
+                  <label for="a-duration">How long?</label>
                   <span class="range">
                     <input
+                      id="a-duration"
                       type="range"
                       name="duration"
                       min="15"
@@ -647,7 +656,8 @@
                     />
                     <output id="duration-out" data-suffix=" min">45 min</output>
                   </span>
-                </label>
+                </div>
+                <button type="submit" class="visually-hidden">Update activity</button>
               </form>
               <div class="card activity__result" id="activity-result" aria-live="polite">
                 <p class="empty">Choose a location to see the best time.</p>
@@ -673,10 +683,11 @@
             </header>
             <div class="lab">
               <form class="card lab__controls" id="lab-form">
-                <label class="field">
-                  <span>Outdoor PM2.5</span>
+                <div class="field">
+                  <label for="lab-outdoor">Outdoor PM2.5</label>
                   <span class="range">
                     <input
+                      id="lab-outdoor"
                       type="range"
                       name="outdoor"
                       min="0"
@@ -687,11 +698,12 @@
                     />
                     <output id="lab-outdoor-out" data-suffix=" µg/m³">150 µg/m³</output>
                   </span>
-                </label>
-                <label class="field">
-                  <span>Room size</span>
+                </div>
+                <div class="field">
+                  <label for="lab-area">Room size</label>
                   <span class="range">
                     <input
+                      id="lab-area"
                       type="range"
                       name="area"
                       min="6"
@@ -702,7 +714,7 @@
                     />
                     <output id="lab-area-out" data-suffix=" m²">14 m²</output>
                   </span>
-                </label>
+                </div>
                 <fieldset class="field">
                   <legend>Windows</legend>
                   <div class="segmented segmented--wide">
@@ -712,10 +724,11 @@
                     <label><input type="radio" name="ventilation" value="open" /><span>Open</span></label>
                   </div>
                 </fieldset>
-                <label class="field">
-                  <span>Purifier or filter box CADR</span>
+                <div class="field">
+                  <label for="lab-cadr">Purifier or filter box CADR</label>
                   <span class="range">
                     <input
+                      id="lab-cadr"
                       type="range"
                       name="cadr"
                       min="0"
@@ -726,7 +739,7 @@
                     />
                     <output id="lab-cadr-out" data-suffix=" m³/h">0 m³/h</output>
                   </span>
-                </label>
+                </div>
                 <div class="toggles" role="group" aria-label="Happening in the room right now">
                   <label class="toggle"
                     ><input type="checkbox" name="source" value="lpgCooking" /><span>Cooking</span></label
@@ -741,6 +754,7 @@
                     ><input type="checkbox" name="source" value="brazier" /><span>Angithi</span></label
                   >
                 </div>
+                <button type="submit" class="visually-hidden">Apply room settings</button>
               </form>
               <div class="card lab__result" aria-live="polite">
                 <p class="muted small">Inside the room, once it settles</p>
@@ -861,7 +875,12 @@
                     <summary>Moderator access</summary>
                     <form id="moderator-form" class="moderator__form">
                       <label class="visually-hidden" for="moderator-token">Moderator token</label>
-                      <input id="moderator-token" type="password" autocomplete="off" placeholder="Moderator token" />
+                      <input
+                        id="moderator-token"
+                        type="password"
+                        autocomplete="current-password"
+                        placeholder="Moderator token"
+                      />
                       <button class="btn" type="submit">Unlock</button>
                     </form>
                   </details>

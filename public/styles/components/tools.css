@@ -30,10 +30,12 @@
   color: var(--good);
   background: color-mix(in srgb, var(--good) 15%, transparent);
 }
+
 .verdict--warn {
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 15%, transparent);
 }
+
 .verdict--bad {
   color: var(--bad);
   background: color-mix(in srgb, var(--bad) 15%, transparent);
@@ -83,12 +85,15 @@
 .dose-row__fill--best {
   background: var(--lvl-0);
 }
+
 .dose-row__fill--mask {
   background: var(--earth);
 }
+
 .dose-row__fill--now {
   background: var(--lvl-2);
 }
+
 .dose-row__fill--worst {
   background: var(--lvl-4);
 }
@@ -180,7 +185,7 @@
   height: 100%;
   width: calc(var(--fill, 0) * 100%);
   border-radius: inherit;
-  background: currentColor;
+  background: currentcolor;
   transition: width 0.35s var(--ease);
 }
 

@@ -102,10 +102,12 @@
 .myth summary::-webkit-details-marker {
   display: none;
 }
+
 .myth summary::after {
   content: ' ↓';
   color: var(--muted);
 }
+
 .myth[open] summary::after {
   content: ' ↑';
 }

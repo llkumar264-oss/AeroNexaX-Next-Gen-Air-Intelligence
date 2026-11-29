@@ -24,8 +24,8 @@
   gap: 0.75rem;
   padding: 1rem;
   border-radius: var(--radius-sm);
-  border: 1px solid rgb(66 133 244 / 0.45);
-  background: radial-gradient(400px 120px at 0% 0%, rgb(66 133 244 / 0.14), transparent 70%), var(--surface);
+  border: 1px solid rgb(66 133 244 / 45%);
+  background: radial-gradient(400px 120px at 0% 0%, rgb(66 133 244 / 14%), transparent 70%), var(--surface);
   animation: rise 0.4s var(--ease) both;
 }
 
@@ -278,10 +278,12 @@
   color: var(--warn);
   background: color-mix(in srgb, var(--warn) 14%, transparent);
 }
+
 .status--in_review {
   color: var(--review);
   background: color-mix(in srgb, var(--review) 15%, transparent);
 }
+
 .status--resolved {
   color: var(--good);
   background: color-mix(in srgb, var(--good) 14%, transparent);
