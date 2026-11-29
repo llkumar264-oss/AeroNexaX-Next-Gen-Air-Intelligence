@@ -106,7 +106,9 @@ export function initIndoorLab(form, { getStandard }) {
     /** Seed the lab from live data and the household profile. */
     seed({ outdoor, areaM2, cadr }) {
       if (Number.isFinite(outdoor)) {
-        field('outdoor').value = String(Math.min(MAX_OUTDOOR_SLIDER, Math.round(outdoor / OUTDOOR_STEP) * OUTDOOR_STEP));
+        field('outdoor').value = String(
+          Math.min(MAX_OUTDOOR_SLIDER, Math.round(outdoor / OUTDOOR_STEP) * OUTDOOR_STEP),
+        );
       }
       if (Number.isFinite(areaM2)) field('area').value = String(areaM2);
       if (Number.isFinite(cadr)) field('cadr').value = String(Math.min(MAX_CADR_SLIDER, cadr));

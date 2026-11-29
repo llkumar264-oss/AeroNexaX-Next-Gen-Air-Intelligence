@@ -66,7 +66,12 @@ export function initChat({ form, input, log, suggestions, ask, getLanguage = () 
     input.value = '';
     const pending = append(
       'assistant',
-      el('p', { class: 'typing', role: 'status' }, el('span', { class: 'visually-hidden' }, 'Loading reply: '), 'Thinking'),
+      el(
+        'p',
+        { class: 'typing', role: 'status' },
+        el('span', { class: 'visually-hidden' }, 'Loading reply: '),
+        'Thinking',
+      ),
     );
     pending.lang = lang;
     pending.dir = lang === 'ur' ? 'rtl' : 'ltr';

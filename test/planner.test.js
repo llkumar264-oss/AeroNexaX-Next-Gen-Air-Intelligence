@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { baselineScenario, buildPlan, isSensitiveHousehold } from '../src/domain/planner.js';
+import { doseImpact, summarizeAir } from '../src/domain/planner/summary.js';
 import { findAirWindows } from '../src/domain/windows.js';
 import { normalizeConditions } from '../src/services/airQuality.js';
 import { FIXTURE_START_EPOCH, openMeteoPayload, sampleProfile } from './helpers/fixtures.js';
@@ -77,5 +78,57 @@ describe('buildPlan', () => {
     const noForecast = buildPlan(sampleProfile(), { ...conditions, windows: null });
     assert.equal(noForecast.air.mean24h, conditions.pollutants.pm25);
     assert.equal(byId(noForecast, 'ventilate-smart'), undefined);
+  });
+
+  it('replaces biomass cooking and schedules clean-window ventilation & outdoor exercise on clean days', () => {
+    const cleanHourly = normalized.hourly.map((h) => ({ ...h, pm25: 12, pm10: 20 }));
+    const cleanWindows = findAirWindows(cleanHourly, { now: FIXTURE_START_EPOCH });
+    const plan = buildPlan(
+      sampleProfile({ home: { cookingFuel: 'biomass', hasExhaust: false }, lifestyle: { exerciseMinutes: 30 } }),
+      { pollutants: { pm25: 12, pm10: 20 }, windows: cleanWindows },
+    );
+    assert.ok(byId(plan, 'cleaner-cooking'));
+    assert.ok(plan.schedule.some((/** @type {any} */ s) => s.title === 'Air out the house'));
+    assert.ok(plan.schedule.some((/** @type {any} */ s) => s.title === 'Outdoor exercise'));
+    assert.deepEqual(doseImpact(0, 0), {
+      exposureReductionPct: 0,
+      doseSavedUgPerDay: 0,
+      cigarettesAvoidedPerWeek: 0,
+      co2KgPerWeek: null,
+    });
+    const nullAir = summarizeAir({ pollutants: {}, windows: null });
+    assert.equal(nullAir.mean24h, 0);
+    assert.equal(nullAir.level, 0);
+  });
+
+  it('triggers heating and exhaust actions when applicable', () => {
+    const plan = buildPlan(
+      sampleProfile({
+        home: { heating: 'brazier', kitchenExhaust: false, cookingFuel: 'lpg', purifierCadr: 0 },
+        commute: { mode: 'car', distanceKm: 15, daysPerWeek: 5 },
+      }),
+      conditions,
+    );
+    assert.ok(byId(plan, 'safe-heating'));
+    assert.ok(byId(plan, 'kitchen-exhaust'));
+    assert.ok(isSensitiveHousehold(sampleProfile({ household: { children: true } })));
+    assert.ok(isSensitiveHousehold(sampleProfile({ household: { elderly: true } })));
+    assert.ok(isSensitiveHousehold(sampleProfile({ household: { pregnant: true } })));
+    assert.ok(isSensitiveHousehold(sampleProfile({ household: { heart: true } })));
+    assert.equal(
+      isSensitiveHousehold(
+        sampleProfile({
+          household: { children: false, elderly: false, pregnant: false, respiratory: false, heart: false },
+        }),
+      ),
+      false,
+    );
+    const wfhPlan = buildPlan(sampleProfile({ commute: { mode: 'wfh' }, home: { purifierCadr: 150 } }), conditions);
+    assert.ok(wfhPlan.schedule.every((/** @type {any} */ s) => s.kind !== 'commute'));
+    const carPlan = buildPlan(
+      sampleProfile({ commute: { mode: 'car', distanceKm: 15, daysPerWeek: 5, acRecirculation: true } }),
+      conditions,
+    );
+    assert.ok(carPlan.baseline.totalUg > 0);
   });
 });

@@ -107,7 +107,18 @@ function renderRadarTable(items) {
       'table',
       {},
       el('caption', {}, 'Nearby community reports'),
-      el('thead', {}, el('tr', {}, el('th', {}, 'Category'), el('th', {}, 'Distance'), el('th', {}, 'Status'), el('th', {}, 'Severity'))),
+      el(
+        'thead',
+        {},
+        el(
+          'tr',
+          {},
+          el('th', {}, 'Category'),
+          el('th', {}, 'Distance'),
+          el('th', {}, 'Status'),
+          el('th', {}, 'Severity'),
+        ),
+      ),
       el('tbody', {}, rows),
     ),
   );

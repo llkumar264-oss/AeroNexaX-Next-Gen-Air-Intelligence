@@ -53,4 +53,25 @@ describe('dailyOutlook', () => {
   it('skips partial days', () => {
     assert.equal(dailyOutlook(hourly.slice(0, 30)).length, 1);
   });
+
+  it('handles missing pm25 readings and cycle/walk activities', () => {
+    assert.deepEqual(dailyOutlook([]), []);
+    const gappy = hourly.slice(0, 24).map((h, i) => (i === 0 ? { ...h, pm25: null } : h));
+    const days = dailyOutlook(gappy);
+    assert.equal(days.length, 1);
+    const walk = planActivity({ hourly: gappy, activity: 'walk', durationMin: 30, now: FIXTURE_START_EPOCH });
+    assert.ok(walk);
+    const cycle = planActivity({ hourly: gappy, activity: 'cycle', durationMin: 60, now: FIXTURE_START_EPOCH });
+    assert.ok(cycle);
+    const zeroNowHourly = hourly.slice(0, 24).map((h, i) => (i === 0 ? { ...h, pm25: 0 } : h));
+    const zeroNow = planActivity({
+      hourly: zeroNowHourly,
+      activity: 'walk',
+      durationMin: 30,
+      now: FIXTURE_START_EPOCH,
+    });
+    assert.equal(zeroNow?.savingVsNowPct, 0);
+    const allNull = hourly.slice(0, 24).map((h) => ({ ...h, pm25: null }));
+    assert.equal(dailyOutlook(allNull).length, 0);
+  });
 });

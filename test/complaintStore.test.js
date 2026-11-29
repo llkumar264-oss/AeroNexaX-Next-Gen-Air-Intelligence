@@ -1,6 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFirestoreComplaintStore, createMemoryComplaintStore, toPublic } from '../src/services/complaintStore.js';
+import {
+  createComplaintStore,
+  createFirestoreComplaintStore,
+  createMemoryComplaintStore,
+  toPublic,
+} from '../src/services/complaintStore.js';
 
 /** Minimal in-memory stand-in for the parts of the Firestore SDK the store uses. */
 function fakeFirestore() {
@@ -108,5 +113,25 @@ describe('store details', () => {
     assert.equal(view.voterHashes, undefined);
     assert.equal(view.cell, undefined);
     assert.equal(view.id, 'a');
+  });
+
+  it('createComplaintStore returns memory store when backend is not firestore', async () => {
+    const store = await createComplaintStore({ backend: 'memory' });
+    await store.create(record('mem-1'));
+    assert.equal((await store.get('mem-1'))?.id, 'mem-1');
+    const filtered = await store.findNearby({
+      lat: 28.61,
+      lon: 77.21,
+      radiusKm: 5,
+      limit: 10,
+    });
+    assert.equal(filtered.length, 1);
+    const none = await store.findNearby({
+      lat: 0,
+      lon: 0,
+      radiusKm: 1,
+      limit: 10,
+    });
+    assert.equal(none.length, 0);
   });
 });
