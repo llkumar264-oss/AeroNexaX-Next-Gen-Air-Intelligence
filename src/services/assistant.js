@@ -137,9 +137,10 @@ export function fallbackNarrative(plan) {
 
 const hashKey = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
-/** Strip markup characters so user text cannot close or open prompt delimiters. */
+/** Strip control and markup characters so user text cannot close or open prompt delimiters. */
 export const sanitizeQuestion = (question) =>
   question
+    .replace(/\p{Cc}/gu, ' ')
     .replace(/[<>{}]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
