@@ -13,10 +13,10 @@ jobs:
       matrix:
         node-version: [20, 22]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@60edb5dd545a775178f52524783378180af0d1f8 # v4.0.2
         with:
           node-version: ${{ matrix.node-version }}
           cache: npm
@@ -29,6 +29,8 @@ jobs:
             echo "ERROR: .env must never be tracked by git"
             exit 1
           fi
+
+      - run: npm audit --audit-level=high --omit=dev
 
       - run: npm run lint
 
