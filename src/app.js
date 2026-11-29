@@ -69,6 +69,16 @@ function limiter({ windowMs, limit }) {
   });
 }
 
+const requireJsonContentType = (req, _res, next) => {
+  const hasBody = Number(req.headers['content-length'] ?? 0) > 0 || Boolean(req.headers['transfer-encoding']);
+  if ((req.method === 'POST' || req.method === 'PATCH') && (hasBody || req.headers['content-type'] !== undefined)) {
+    if (!req.is('application/json')) {
+      return next(new HttpError(415, 'Content-Type must be application/json.'));
+    }
+  }
+  return next();
+};
+
 /**
  * Build the Express app. Every dependency is injected, so tests can run the
  * real HTTP stack against fake upstream services.
@@ -89,7 +99,12 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
   const reportLimiter = limiter({ windowMs: 10 * 60_000, limit: config.rateLimit.reportsPerTenMinutes });
   const meta = { aiEnabled: assistant.enabled, moderation: Boolean(config.complaints.adminToken) };
 
-  app.use('/api', apiLimiter, express.json({ limit: '16kb' }));
+  app.use(
+    '/api',
+    apiLimiter,
+    requireJsonContentType,
+    express.json({ limit: '16kb', strict: true, type: 'application/json' }),
+  );
   app.use(
     '/api/complaints',
     createComplaintsRouter({ complaints, airQuality, reportLimiter, adminToken: config.complaints.adminToken }),

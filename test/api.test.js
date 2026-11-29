@@ -229,4 +229,20 @@ describe('HTTP API', () => {
     assert.doesNotMatch(item.summary, /\p{Cc}/u);
     assert.match(item.letter, /Details: Burning {2}trash {2}near {2}school gate/);
   });
+
+  it('rejects non-JSON content types on POST and PATCH with 415', async () => {
+    const postRes = await fetch(`${baseUrl}/api/plan`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ location, profile: sampleProfile() }),
+    });
+    assert.equal(postRes.status, 415);
+
+    const patchRes = await fetch(`${baseUrl}/api/complaints/${crypto.randomUUID()}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: 'status=resolved',
+    });
+    assert.equal(patchRes.status, 415);
+  });
 });
