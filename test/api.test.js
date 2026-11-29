@@ -206,4 +206,27 @@ describe('HTTP API', () => {
     assert.equal(response.status, 404);
     assert.equal((await response.json()).error.message, 'Not found.');
   });
+
+  it('rejects unknown keys on strict request schemas', async () => {
+    const response = await post('/api/plan', {
+      location,
+      profile: sampleProfile(),
+      extraField: 'unexpected',
+    });
+    assert.equal(response.status, 400);
+    const queryResponse = await get('/api/air?lat=28.61&lon=77.21&unknown=1');
+    assert.equal(queryResponse.status, 400);
+  });
+
+  it('strips control characters from free text inputs', async () => {
+    const response = await post('/api/complaints', {
+      location: { lat: 28.62, lon: 77.22, name: 'Test Park' },
+      category: 'construction_dust',
+      description: 'Burning\u0000 trash\u0007 near\u001f school gate',
+    });
+    assert.equal(response.status, 201);
+    const { item } = await response.json();
+    assert.doesNotMatch(item.summary, /\p{Cc}/u);
+    assert.match(item.letter, /Details: Burning {2}trash {2}near {2}school gate/);
+  });
 });
