@@ -18,20 +18,44 @@ const securityHeaders = helmet({
     directives: {
       'default-src': ["'self'"],
       'script-src': ["'self'"],
+      'script-src-attr': ["'none'"],
       'style-src': ["'self'"],
       'img-src': ["'self'", 'data:'],
       'connect-src': ["'self'"],
+      'manifest-src': ["'self'"],
+      'worker-src': ["'self'"],
       'object-src': ["'none'"],
       'frame-ancestors': ["'none'"],
+      'base-uri': ["'none'"],
+      'form-action': ["'self'"],
+      'upgrade-insecure-requests': [],
+      'require-trusted-types-for': ["'script'"],
     },
   },
   crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: { policy: 'same-origin' },
+  crossOriginResourcePolicy: { policy: 'same-origin' },
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 });
 
 /** Geolocation is used on purpose. Everything else is switched off. */
 const permissionsPolicy = (_req, res, next) => {
-  res.set('Permissions-Policy', 'geolocation=(self), camera=(), microphone=(), payment=(), usb=()');
+  res.set(
+    'Permissions-Policy',
+    [
+      'geolocation=(self)',
+      'camera=()',
+      'microphone=()',
+      'payment=()',
+      'usb=()',
+      'interest-cohort=()',
+      'browsing-topics=()',
+      'accelerometer=()',
+      'gyroscope=()',
+      'magnetometer=()',
+      'display-capture=()',
+    ].join(', '),
+  );
   next();
 };
 

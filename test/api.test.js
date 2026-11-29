@@ -62,9 +62,46 @@ describe('HTTP API', () => {
   it('sends strict security headers', async () => {
     const response = await get('/');
     assert.equal(response.status, 200);
-    assert.match(response.headers.get('content-security-policy'), /script-src 'self'/);
+    const csp = response.headers.get('content-security-policy');
+    for (const directive of [
+      "default-src 'self'",
+      "script-src 'self'",
+      "script-src-attr 'none'",
+      "style-src 'self'",
+      "img-src 'self' data:",
+      "connect-src 'self'",
+      "manifest-src 'self'",
+      "worker-src 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "base-uri 'none'",
+      "form-action 'self'",
+      'upgrade-insecure-requests',
+      "require-trusted-types-for 'script'",
+    ]) {
+      assert.match(csp, new RegExp(directive));
+    }
     assert.equal(response.headers.get('x-powered-by'), null);
-    assert.match(response.headers.get('permissions-policy'), /camera=\(\)/);
+    assert.equal(response.headers.get('cross-origin-opener-policy'), 'same-origin');
+    assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
+    assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    const pp = response.headers.get('permissions-policy');
+    for (const feature of [
+      'geolocation=(self)',
+      'camera=()',
+      'microphone=()',
+      'payment=()',
+      'usb=()',
+      'interest-cohort=()',
+      'browsing-topics=()',
+      'accelerometer=()',
+      'gyroscope=()',
+      'magnetometer=()',
+      'display-capture=()',
+    ]) {
+      assert.ok(pp.includes(feature), `Missing Permissions-Policy feature: ${feature}`);
+    }
   });
 
   it('serves the shared domain modules to the browser', async () => {
