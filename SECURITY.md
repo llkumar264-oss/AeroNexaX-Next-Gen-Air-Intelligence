@@ -14,7 +14,7 @@ If you find a security issue, please report it privately using **GitHub Security
 
 ## How secrets are protected
 
-- **`.env` is git-ignored.** The `.gitignore` file excludes `.env` and `.env.local`.
+- **`.env` is git-ignored.** The `.gitignore` file excludes `.env` and `.env.local`. Any key or token that is ever exposed or committed must be rotated immediately.
 - **Secret Manager on Cloud Run.** In production, `GEMINI_API_KEY` and `ADMIN_TOKEN` are stored in Google Cloud Secret Manager and mounted into the container as environment variables via `--set-secrets`. They never appear in source, build logs or container images.
 - **Admin token comparison.** The moderator token is compared using `crypto.timingSafeEqual` (constant-time) to prevent timing attacks.
 - **IP hashing.** Reporter IPs are salted and hashed with SHA-256 before storage. The raw IP is never persisted.

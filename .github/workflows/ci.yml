@@ -23,6 +23,13 @@ jobs:
 
       - run: npm ci
 
+      - name: Ensure .env is not tracked
+        run: |
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "ERROR: .env must never be tracked by git"
+            exit 1
+          fi
+
       - run: npm run lint
 
       - run: npx prettier --check .
