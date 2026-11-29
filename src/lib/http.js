@@ -1,10 +1,12 @@
 import { UpstreamError } from './errors.js';
 
+const DEFAULT_TIMEOUT_MS = 8000;
+
 /**
  * Create a JSON GET helper with a hard timeout.
  * @param {{ fetchImpl?: typeof fetch, timeoutMs?: number }} [options]
  */
-export function createJsonFetcher({ fetchImpl = globalThis.fetch, timeoutMs = 8000 } = {}) {
+export function createJsonFetcher({ fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
   /**
    * @param {string} service human-readable name used in errors
    * @param {URL} url

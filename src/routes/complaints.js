@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { HTTP_STATUS } from '../lib/constants.js';
 import { HttpError } from '../lib/errors.js';
 import { summarizeAir } from '../domain/planner.js';
 import { complaintBody, complaintId, complaintsQuery, statusBody } from './schemas.js';
@@ -41,13 +42,13 @@ export function createComplaintsRouter({ complaints, airQuality, reportLimiter, 
       ip: req.ip,
       air: { level: air.level, airLabel: air.naqi?.label, pm25: air.pm25Now },
     });
-    res.status(result.outcome === 'created' ? 201 : 200).json(result);
+    res.status(result.outcome === 'created' ? HTTP_STATUS.created : HTTP_STATUS.ok).json(result);
   });
 
   router.post('/:id/confirm', reportLimiter, async (req, res) => {
     const { id } = parse(complaintId, req.params);
     const result = await complaints.confirm(id, req.ip);
-    if (!result) throw new HttpError(404, 'Report not found.');
+    if (!result) throw new HttpError(HTTP_STATUS.notFound, 'Report not found.');
     res.json(result);
   });
 
@@ -55,7 +56,7 @@ export function createComplaintsRouter({ complaints, airQuality, reportLimiter, 
     const { id } = parse(complaintId, req.params);
     const { status, note } = parse(statusBody, req.body);
     const item = await complaints.setStatus(id, status, note);
-    if (!item) throw new HttpError(404, 'Report not found.');
+    if (!item) throw new HttpError(HTTP_STATUS.notFound, 'Report not found.');
     res.json({ item });
   });
 

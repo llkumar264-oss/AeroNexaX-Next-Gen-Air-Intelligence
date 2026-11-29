@@ -2,6 +2,9 @@ import { $ } from './dom.js';
 
 /** Sharing an air alert, calendar export and lightweight toasts. */
 
+const TOAST_DURATION_MS = 3500;
+const OBJECT_URL_REVOKE_DELAY_MS = 1000;
+
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let toastTimer;
 
@@ -16,7 +19,7 @@ export function toast(message) {
   node.textContent = message;
   node.classList.add('is-visible');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.classList.remove('is-visible'), 3500);
+  toastTimer = setTimeout(() => node.classList.remove('is-visible'), TOAST_DURATION_MS);
 }
 
 /**
@@ -106,5 +109,5 @@ export function downloadCalendarEvent({ title, description, startEpoch, endEpoch
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
   const link = Object.assign(document.createElement('a'), { href: url, download: 'clean-air-window.ics' });
   link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), OBJECT_URL_REVOKE_DELAY_MS);
 }

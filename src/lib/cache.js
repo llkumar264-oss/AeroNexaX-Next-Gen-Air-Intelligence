@@ -4,6 +4,8 @@
  * Concurrent misses for the same key share one in-flight promise
  * (no stampede on the upstream API).
  */
+const DEFAULT_MAX_ENTRIES = 500;
+
 export class TtlCache {
   #entries = new Map();
   #inflight = new Map();
@@ -11,7 +13,7 @@ export class TtlCache {
   /**
    * @param {{ ttlMs: number, maxEntries?: number, now?: () => number }} options
    */
-  constructor({ ttlMs, maxEntries = 500, now = Date.now }) {
+  constructor({ ttlMs, maxEntries = DEFAULT_MAX_ENTRIES, now = Date.now }) {
     this.ttlMs = ttlMs;
     this.maxEntries = maxEntries;
     this.now = now;
@@ -63,7 +65,7 @@ export class TtlCache {
   async getOrCompute(key, compute) {
     const cached = this.get(key);
     if (cached !== undefined) return cached;
-    if (this.#inflight.has(key)) return this.#inflight.get(key);
+    if (this.#inflight.has(key)) return await this.#inflight.get(key);
 
     const pending = compute()
       .then((value) => {
@@ -72,6 +74,6 @@ export class TtlCache {
       })
       .finally(() => this.#inflight.delete(key));
     this.#inflight.set(key, pending);
-    return pending;
+    return await pending;
   }
 }

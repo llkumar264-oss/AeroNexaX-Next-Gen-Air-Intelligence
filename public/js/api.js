@@ -37,38 +37,69 @@ export function formatApiError(error) {
  * @property {Record<string, string>} [headers]
  */
 
+const DEFAULT_TIMEOUT_MS = 30_000;
+
+/**
+ * @param {number} timeoutMs
+ * @param {AbortSignal} [externalSignal]
+ */
+function createTimeoutSignal(timeoutMs, externalSignal) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeoutMs);
+  const onAbort = () => controller.abort(externalSignal?.reason);
+  externalSignal?.addEventListener('abort', onAbort, { once: true });
+  return {
+    signal: controller.signal,
+    cleanup() {
+      clearTimeout(timer);
+      externalSignal?.removeEventListener('abort', onAbort);
+    },
+  };
+}
+
+/**
+ * @param {Response} response
+ */
+async function readJsonPayload(response) {
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new ApiError(payload.error?.message ?? 'Something went wrong.', response.status, payload.error?.details);
+  }
+  return payload;
+}
+
+/**
+ * @param {unknown} error
+ * @param {AbortSignal | undefined} signal
+ * @returns {never}
+ */
+function rethrowRequestError(error, signal) {
+  if (error instanceof ApiError) throw error;
+  if (error instanceof Error && error.name === 'AbortError' && signal?.aborted) throw error;
+  throw new ApiError('Network problem. Check your connection and try again.', 0);
+}
+
 /**
  * Perform a JSON HTTP request with an AbortController timeout.
  * @param {string} path
  * @param {RequestOptions} [options]
  * @returns {Promise<any>}
  */
-async function request(path, { method = 'GET', body, timeoutMs = 30_000, signal, headers = {} } = {}) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeoutMs);
-  const onExternalAbort = () => controller.abort(signal?.reason);
-  signal?.addEventListener('abort', onExternalAbort, { once: true });
-
-  let response;
+async function request(path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal, headers = {} } = {}) {
+  const timeout = createTimeoutSignal(timeoutMs, signal);
   try {
-    response = await fetch(path, {
+    const response = await fetch(path, {
       method,
       headers: body ? { 'content-type': 'application/json', ...headers } : headers,
       body: body ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
+      signal: timeout.signal,
     });
+    return await readJsonPayload(response);
   } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError' && signal?.aborted) throw error;
-    throw new ApiError('Network problem. Check your connection and try again.', 0);
+    return rethrowRequestError(error, signal);
   } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener('abort', onExternalAbort);
+    timeout.cleanup();
   }
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new ApiError(payload.error?.message ?? 'Something went wrong.', response.status, payload.error?.details);
-  }
-  return payload;
 }
 
 /** Typed API client wrapping all backend endpoints. */

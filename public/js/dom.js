@@ -24,6 +24,24 @@ function appendChildren(node, children) {
 }
 
 /**
+ * @param {HTMLElement} node
+ * @param {string} key
+ * @param {unknown} value
+ */
+function applyProp(node, key, value) {
+  if (value === null || value === undefined || value === false) return;
+  if (key === 'class') {
+    node.className = String(value);
+  } else if (key === 'dataset') {
+    Object.assign(node.dataset, value);
+  } else if (key.startsWith('on') && typeof value === 'function') {
+    node.addEventListener(key.slice(2), /** @type {EventListener} */ (value));
+  } else {
+    node.setAttribute(key, value === true ? '' : String(value));
+  }
+}
+
+/**
  * Create an HTML element.
  * @param {string} tag
  * @param {Record<string, unknown>} [props] `class`, `dataset`, `on*` handlers, other attributes
@@ -32,14 +50,7 @@ function appendChildren(node, children) {
  */
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (value === null || value === undefined || value === false) continue;
-    if (key === 'class') node.className = String(value);
-    else if (key === 'dataset') Object.assign(node.dataset, value);
-    else if (key.startsWith('on') && typeof value === 'function') {
-      node.addEventListener(key.slice(2), /** @type {EventListener} */ (value));
-    } else node.setAttribute(key, value === true ? '' : String(value));
-  }
+  for (const [key, value] of Object.entries(props)) applyProp(node, key, value);
   return appendChildren(node, children);
 }
 

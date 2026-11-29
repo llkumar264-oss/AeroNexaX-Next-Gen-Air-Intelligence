@@ -15,12 +15,14 @@ export const SEGMENT_LABELS = Object.freeze({
  */
 export function impactPills(impact) {
   if (!impact) return [el('span', { class: 'pill pill--soft' }, 'Good habit')];
-  const pills = [];
   const { exposureReductionPct: pct, cigarettesAvoidedPerWeek: cigs, co2KgPerWeek: co2 } = impact;
-  if ((pct ?? 0) > 0) pills.push(el('span', { class: 'pill pill--good' }, `−${fmt(pct)}% exposure`));
-  if ((cigs ?? 0) > 0) pills.push(el('span', { class: 'pill' }, `${fmt(cigs)} fewer cigarettes / week`));
-  if ((co2 ?? 0) > 0) pills.push(el('span', { class: 'pill pill--earth' }, `−${fmt(co2)} kg CO₂ / week`));
-  if (pct !== null && pct <= 0 && (co2 ?? 0) > 0) {
+  const specs = [
+    [pct !== null && pct > 0, 'pill pill--good', `−${fmt(pct)}% exposure`],
+    [cigs !== null && cigs > 0, 'pill', `${fmt(cigs)} fewer cigarettes / week`],
+    [co2 !== null && co2 > 0, 'pill pill--earth', `−${fmt(co2)} kg CO₂ / week`],
+  ];
+  const pills = specs.filter(([show]) => show).map(([, cls, label]) => el('span', { class: cls }, label));
+  if (pct !== null && pct <= 0 && co2 !== null && co2 > 0) {
     pills.push(
       el(
         'span',
@@ -100,6 +102,8 @@ export function setSourceBadge(badge, source) {
   badge.dataset.source = source;
 }
 
+const TOP_BRIEF_ACTIONS = 3;
+
 /**
  * Compact version of the plan for the overview dashboard.
  * @param {any} plan
@@ -110,7 +114,7 @@ export function renderBrief(plan) {
   setSourceBadge(/** @type {HTMLElement | null} */ ($('#brief-source')), narrative.source);
   const top = plan.actions
     .filter((/** @type {any} */ action) => (action.impact?.exposureReductionPct ?? 0) > 0)
-    .slice(0, 3);
+    .slice(0, TOP_BRIEF_ACTIONS);
   replaceChildren(
     $('#brief'),
     el('p', { class: 'brief__headline' }, narrative.headline),

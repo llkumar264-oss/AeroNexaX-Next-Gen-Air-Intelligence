@@ -45,8 +45,9 @@ export function baselineScenario(profile) {
   const sources = [];
   const cooking = COOKING_SOURCES[home.cookingFuel];
 
-  if (cooking)
+  if (cooking) {
     sources.push(source(/** @type {keyof typeof INDOOR_SOURCES} */ (cooking.id), cooking.scale * exhaustScale));
+  }
   if (home.incense) sources.push(source('incense'));
   if (home.smokingIndoors) sources.push(source('smoking'));
   if (home.heating === 'brazier') sources.push(source('brazier'));

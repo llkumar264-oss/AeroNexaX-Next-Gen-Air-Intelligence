@@ -21,12 +21,15 @@ const profileForm = initProfileForm($('#profile-form'), {
   onSubmit: ({ profile, language }) => controller.buildPlan(profile, language),
 });
 
+const COMMUNITY_KPI_RADIUS_KM = 5;
+const RESIZE_DEBOUNCE_MS = 200;
+
 const community = initCommunity({
   getPlace: () => store.get().place,
   getLanguage: () => profileForm.read().language,
   onStats: (stats, radiusKm) => {
     const kpiReports = $('#kpi-reports');
-    if (radiusKm === 5 && kpiReports) {
+    if (radiusKm === COMMUNITY_KPI_RADIUS_KM && kpiReports) {
       kpiReports.textContent = String(stats.byStatus.open + stats.byStatus.in_review);
     }
   },
@@ -97,7 +100,7 @@ initChat({
 $('#profile-form')?.addEventListener('change', () => controller.renderAir());
 addEventListener(
   'resize',
-  debounce(() => controller.renderAir(), 200),
+  debounce(() => controller.renderAir(), RESIZE_DEBOUNCE_MS),
 );
 
 const lastPlace = storage.get('place');

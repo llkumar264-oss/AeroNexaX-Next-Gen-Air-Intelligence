@@ -4,10 +4,11 @@ import { storage } from '../storage.js';
 
 const KEY = 'saved-places';
 const MAX = 6;
+const COORDINATE_TOLERANCE_DEG = 0.01;
 const sameSpot = (
   /** @type {import('../../../src/types.js').LocationPoint} */ a,
   /** @type {import('../../../src/types.js').LocationPoint} */ b,
-) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+) => Math.abs(a.lat - b.lat) < COORDINATE_TOLERANCE_DEG && Math.abs(a.lon - b.lon) < COORDINATE_TOLERANCE_DEG;
 
 /**
  * Saved places, each shown as a mini AQI tile that loads on click.

@@ -49,11 +49,13 @@ const server = app.listen(config.port, () => {
   });
 });
 
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
 // Cloud Run sends SIGTERM before stopping an instance. Finish in-flight requests first.
 for (const signal of ['SIGTERM', 'SIGINT']) {
   process.on(signal, () => {
     logger.info('server.stopping', { signal });
     server.close(() => process.exit(0));
-    setTimeout(() => process.exit(1), 10_000).unref();
+    setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
   });
 }

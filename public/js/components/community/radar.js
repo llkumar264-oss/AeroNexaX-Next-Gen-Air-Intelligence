@@ -2,6 +2,21 @@ import { COMPLAINT_CATEGORIES, bearingDeg } from '/shared/complaints.js';
 import { fmt, replaceChildren, svg } from '../../dom.js';
 
 const STATUS_LABELS = Object.freeze({ open: 'Open', in_review: 'In review', resolved: 'Resolved' });
+const RADAR = Object.freeze({
+  size: 320,
+  margin: 22,
+  ringCount: 3,
+  ringLabelDx: 4,
+  ringLabelDy: 12,
+  northOffsetDeg: 90,
+  halfCircleDeg: 180,
+  maxSeverity: 5,
+  baseDotRadius: 5,
+  maxConfirmationsRadius: 6,
+  axisInset: 14,
+  northY: 11,
+  youRadius: 6,
+});
 
 /**
  * Render the SVG radar placing reports by bearing and distance from the selected place.
@@ -12,27 +27,31 @@ const STATUS_LABELS = Object.freeze({ open: 'Open', in_review: 'In review', reso
  * @returns {void}
  */
 export function renderRadar(host, items, center, radiusKm) {
-  const size = 320;
+  const { size, margin, ringCount } = RADAR;
   const mid = size / 2;
-  const outer = mid - 22;
-  const rings = [1 / 3, 2 / 3, 1].map((share) =>
+  const outer = mid - margin;
+  const rings = Array.from({ length: ringCount }, (_, i) => (i + 1) / ringCount).map((share) =>
     svg(
       'g',
       {},
       svg('circle', { class: 'radar__ring', cx: mid, cy: mid, r: outer * share }),
-      svg('text', { class: 'radar__label', x: mid + 4, y: mid - outer * share + 12 }, `${fmt(radiusKm * share)} km`),
+      svg(
+        'text',
+        { class: 'radar__label', x: mid + RADAR.ringLabelDx, y: mid - outer * share + RADAR.ringLabelDy },
+        `${fmt(radiusKm * share)} km`,
+      ),
     ),
   );
   const dots = items.map((item) => {
-    const angle = ((bearingDeg(center, item) - 90) * Math.PI) / 180;
+    const angle = ((bearingDeg(center, item) - RADAR.northOffsetDeg) * Math.PI) / RADAR.halfCircleDeg;
     const r = Math.min(item.distanceKm / radiusKm, 1) * outer;
     return svg(
       'circle',
       {
-        class: `radar__dot lvl-${Math.min(item.severity, 5)} ${item.status === 'resolved' ? 'radar__dot--resolved' : ''}`,
+        class: `radar__dot lvl-${Math.min(item.severity, RADAR.maxSeverity)} ${item.status === 'resolved' ? 'radar__dot--resolved' : ''}`,
         cx: mid + r * Math.cos(angle),
         cy: mid + r * Math.sin(angle),
-        r: 5 + Math.min(item.confirmations, 6),
+        r: RADAR.baseDotRadius + Math.min(item.confirmations, RADAR.maxConfirmationsRadius),
       },
       svg(
         'title',
@@ -50,13 +69,13 @@ export function renderRadar(host, items, center, radiusKm) {
         role: 'img',
         'aria-label': `${items.length} reports within ${radiusKm} km. Details are listed below.`,
       },
-      svg('line', { class: 'radar__axis', x1: mid, y1: 14, x2: mid, y2: size - 14 }),
-      svg('line', { class: 'radar__axis', x1: 14, y1: mid, x2: size - 14, y2: mid }),
+      svg('line', { class: 'radar__axis', x1: mid, y1: RADAR.axisInset, x2: mid, y2: size - RADAR.axisInset }),
+      svg('line', { class: 'radar__axis', x1: RADAR.axisInset, y1: mid, x2: size - RADAR.axisInset, y2: mid }),
       rings,
-      svg('text', { class: 'radar__north', x: mid, y: 11 }, 'N'),
+      svg('text', { class: 'radar__north', x: mid, y: RADAR.northY }, 'N'),
       svg('circle', { class: 'radar__sweep', cx: mid, cy: mid, r: outer }),
       dots,
-      svg('circle', { class: 'radar__you', cx: mid, cy: mid, r: 6 }),
+      svg('circle', { class: 'radar__you', cx: mid, cy: mid, r: RADAR.youRadius }),
     ),
   );
 }

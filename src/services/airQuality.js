@@ -1,8 +1,13 @@
+import { CACHE_TTL_MS } from '../lib/constants.js';
 import { TtlCache } from '../lib/cache.js';
 import { dailyOutlook, findAirWindows } from '../domain/windows.js';
 
 const CURRENT_FIELDS = ['pm2_5', 'pm10', 'nitrogen_dioxide', 'ozone', 'sulphur_dioxide', 'carbon_monoxide'];
 const HOURLY_FIELDS = ['pm2_5', 'pm10'];
+const MS_PER_SECOND = 1000;
+const HOUR_MS = 3_600_000;
+const HOURS_IN_HORIZON = 24;
+const CACHE_MAX_ENTRIES = 1000;
 
 /** Open-Meteo field → our pollutant key. */
 /** @type {Record<string, string>} */
@@ -33,7 +38,7 @@ export const coordinateKey = (lat, lon) => `${lat.toFixed(2)},${lon.toFixed(2)}`
  * @param {any} payload
  */
 export function normalizeConditions(payload) {
-  const offsetMs = (payload.utc_offset_seconds ?? 0) * 1000;
+  const offsetMs = (payload.utc_offset_seconds ?? 0) * MS_PER_SECOND;
   const pollutants = Object.fromEntries(
     CURRENT_FIELDS.map((field) => [FIELD_MAP[field], finiteOrNull(payload.current?.[field])]),
   );
@@ -58,8 +63,8 @@ export function normalizeConditions(payload) {
 /**
  * @param {{ fetchJson: (service: string, url: URL) => Promise<any>, baseUrl: string, ttlMs?: number, now?: () => number }} deps
  */
-export function createAirQualityService({ fetchJson, baseUrl, ttlMs = 10 * 60_000, now = Date.now }) {
-  const cache = new TtlCache({ ttlMs, maxEntries: 1000, now });
+export function createAirQualityService({ fetchJson, baseUrl, ttlMs = CACHE_TTL_MS.airQuality, now = Date.now }) {
+  const cache = new TtlCache({ ttlMs, maxEntries: CACHE_MAX_ENTRIES, now });
 
   /**
    * @param {number} lat
@@ -90,8 +95,8 @@ export function createAirQualityService({ fetchJson, baseUrl, ttlMs = 10 * 60_00
       const conditions = await cache.getOrCompute(coordinateKey(lat, lon), () => fetchConditions(lat, lon));
       const windows = findAirWindows(conditions.hourly, { now: now() });
       const horizon = conditions.hourly
-        .filter((/** @type {{ epoch: number }} */ point) => point.epoch > now() - 3_600_000)
-        .slice(0, 24);
+        .filter((/** @type {{ epoch: number }} */ point) => point.epoch > now() - HOUR_MS)
+        .slice(0, HOURS_IN_HORIZON);
       return { ...conditions, hourly: horizon, windows, outlook: dailyOutlook(conditions.hourly) };
     },
   };

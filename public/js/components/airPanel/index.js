@@ -3,6 +3,9 @@ import { $, fmt } from '../../dom.js';
 import { renderForecast, renderOutlook } from './forecast.js';
 import { renderGauge, renderPollutants, renderWindows, STANDARD_NAMES, WHO_GUIDELINE } from './gauge.js';
 
+const CLOCK_START = 11;
+const CLOCK_END = 16;
+
 /**
  * Tint the whole page and its smog overlay to the current level.
  * @param {number | null | undefined} level
@@ -10,6 +13,49 @@ import { renderGauge, renderPollutants, renderWindows, STANDARD_NAMES, WHO_GUIDE
  */
 export function applyAtmosphere(level) {
   document.body.dataset.level = Number.isInteger(level) ? String(level) : 'none';
+}
+
+/**
+ * @param {string} id
+ * @param {string} text
+ */
+const setText = (id, text) => {
+  const node = /** @type {HTMLElement | null} */ ($(id));
+  if (node) node.textContent = text;
+};
+
+/** @param {any} index */
+function formatDominant(index) {
+  const key = /** @type {keyof typeof POLLUTANTS | undefined} */ (index?.dominant);
+  if (!index || !key) return '';
+  return `Driven by ${POLLUTANTS[key].label} (${POLLUTANTS[key].name.toLowerCase()}). ${POLLUTANTS[key].note}`;
+}
+
+/**
+ * @param {any} air
+ * @param {any} index
+ * @param {'naqi' | 'us'} standard
+ * @param {string} placeName
+ */
+function updateAirKpis(air, index, standard, placeName) {
+  setText('#place-name', placeName);
+  setText(
+    '#observed-at',
+    air.observedAt
+      ? `Model estimate for ${air.observedAt.slice(CLOCK_START, CLOCK_END)} local time · ${air.timezone}`
+      : '',
+  );
+  setText('#pm25-now', fmt(Math.round(air.pollutants.pm25)));
+  setText('#cigarettes-today', fmt(air.cigarettesToday));
+  setText('#kpi-index-label', STANDARD_NAMES[standard]);
+  setText('#kpi-index', index ? String(index.value) : '—');
+  setText('#kpi-index-hint', index?.label ?? '');
+  const kpiIndex = /** @type {HTMLElement | null} */ ($('#kpi-index'));
+  if (kpiIndex) kpiIndex.className = `kpi__value lvl-text-${index?.level ?? 'none'}`;
+  setText('#kpi-who', `${fmt(air.pollutants.pm25 / WHO_GUIDELINE.pm25)}× the WHO guideline`);
+  setText('#dominant', formatDominant(index));
+  setText('#kpi-window', air.windows ? `${air.windows.best.start}–${air.windows.best.end}` : '—');
+  setText('#kpi-window-hint', air.windows ? `~${fmt(air.windows.best.meanPm25)} µg/m³` : '');
 }
 
 /**
@@ -22,37 +68,21 @@ export function applyAtmosphere(level) {
 export function renderAirPanel(air, standard, placeName) {
   const index = air.indices[standard];
   applyAtmosphere(index?.level);
-  /** @type {HTMLElement} */ ($('#place-name')).textContent = placeName;
-  /** @type {HTMLElement} */ ($('#observed-at')).textContent = air.observedAt
-    ? `Model estimate for ${air.observedAt.slice(11, 16)} local time · ${air.timezone}`
-    : '';
-  /** @type {HTMLElement} */ ($('#pm25-now')).textContent = fmt(Math.round(air.pollutants.pm25));
-  /** @type {HTMLElement} */ ($('#cigarettes-today')).textContent = fmt(air.cigarettesToday);
-  /** @type {HTMLElement} */ ($('#kpi-index-label')).textContent = STANDARD_NAMES[standard];
-  /** @type {HTMLElement} */ ($('#kpi-index')).textContent = index ? String(index.value) : '—';
-  /** @type {HTMLElement} */ ($('#kpi-index-hint')).textContent = index?.label ?? '';
-  /** @type {HTMLElement} */ ($('#kpi-index')).className = `kpi__value lvl-text-${index?.level ?? 'none'}`;
-  /** @type {HTMLElement} */ ($('#kpi-who')).textContent =
-    `${fmt(air.pollutants.pm25 / WHO_GUIDELINE.pm25)}× the WHO guideline`;
-  const dominantKey = /** @type {keyof typeof POLLUTANTS | undefined} */ (index?.dominant);
-  /** @type {HTMLElement} */ ($('#dominant')).textContent =
-    index && dominantKey
-      ? `Driven by ${POLLUTANTS[dominantKey].label} (${POLLUTANTS[dominantKey].name.toLowerCase()}). ${POLLUTANTS[dominantKey].note}`
-      : '';
-  /** @type {HTMLElement} */ ($('#kpi-window')).textContent = air.windows
-    ? `${air.windows.best.start}–${air.windows.best.end}`
-    : '—';
-  /** @type {HTMLElement} */ ($('#kpi-window-hint')).textContent = air.windows
-    ? `~${fmt(air.windows.best.meanPm25)} µg/m³`
-    : '';
+  updateAirKpis(air, index, standard, placeName);
   renderOutlook($('#outlook'), air.outlook, standard);
-
   renderGauge($('#gauge'), index, standard);
   renderPollutants($('#pollutants'), air.pollutants);
   renderWindows($('#windows'), air.windows);
   const chart = $('#forecast-chart');
   const caption = $('#forecast-caption');
   if (air.hourly.length && chart && caption) {
-    renderForecast(chart, caption, $('#forecast-table'), air.hourly, air.windows, standard);
+    renderForecast({
+      chart,
+      caption,
+      tableHost: $('#forecast-table'),
+      hourly: air.hourly,
+      windows: air.windows,
+      standard,
+    });
   }
 }

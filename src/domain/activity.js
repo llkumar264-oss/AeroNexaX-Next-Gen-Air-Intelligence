@@ -32,6 +32,10 @@ const VERDICTS = Object.freeze([
   { id: 'indoors', label: 'Move it indoors', note: 'Hazardous air. Avoid outdoor exertion entirely.' },
 ]);
 
+const MINUTES_PER_HOUR = 60;
+const CLOCK_SLICE_START = 11;
+const CLOCK_SLICE_END = 16;
+
 /**
  * @param {object} input
  * @param {{ time: string, epoch: number, pm25: number | null }[]} input.hourly
@@ -43,20 +47,20 @@ export function planActivity({ hourly, activity, durationMin, now = Date.now() }
   const spec = ACTIVITIES[activity];
   if (!spec) throw new RangeError(`Unknown activity: ${String(activity)}`);
 
-  const windowHours = Math.max(1, Math.ceil(durationMin / 60));
+  const windowHours = Math.max(1, Math.ceil(durationMin / MINUTES_PER_HOUR));
   const windows = findAirWindows(hourly, { now, windowHours });
   if (!windows) return null;
 
   const [current] = upcomingHours(hourly, { now });
   const rate = BREATHING_RATE[/** @type {keyof typeof BREATHING_RATE} */ (spec.effort)];
-  const hours = durationMin / 60;
+  const hours = durationMin / MINUTES_PER_HOUR;
   const doseAt = (/** @type {number} */ pm25) => round(pm25 * rate * hours);
 
   const level = pm25Level(windows.best.meanPm25, STANDARDS.US) ?? 0;
   const verdict = VERDICTS[level];
 
   const suitability = upcomingHours(hourly, { now }).map((point) => ({
-    time: point.time.slice(11, 16),
+    time: point.time.slice(CLOCK_SLICE_START, CLOCK_SLICE_END),
     pm25: round(/** @type {number} */ (point.pm25)),
     level: pm25Level(/** @type {number} */ (point.pm25), STANDARDS.US),
   }));

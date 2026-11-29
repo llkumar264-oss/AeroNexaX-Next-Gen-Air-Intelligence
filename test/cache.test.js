@@ -27,9 +27,9 @@ describe('TtlCache', () => {
   it('shares one in-flight computation between concurrent callers', async () => {
     const cache = new TtlCache({ ttlMs: 1000 });
     let calls = 0;
-    const compute = async () => {
+    const compute = () => {
       calls += 1;
-      return 'value';
+      return Promise.resolve('value');
     };
     const results = await Promise.all([cache.getOrCompute('k', compute), cache.getOrCompute('k', compute)]);
     assert.deepEqual(results, ['value', 'value']);
@@ -39,6 +39,6 @@ describe('TtlCache', () => {
   it('does not cache failures', async () => {
     const cache = new TtlCache({ ttlMs: 1000 });
     await assert.rejects(cache.getOrCompute('k', () => Promise.reject(new Error('boom'))));
-    assert.equal(await cache.getOrCompute('k', async () => 'ok'), 'ok');
+    assert.equal(await cache.getOrCompute('k', () => Promise.resolve('ok')), 'ok');
   });
 });

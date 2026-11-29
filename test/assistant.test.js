@@ -23,10 +23,10 @@ function fakeClient(text) {
   return {
     calls,
     models: {
-      generateContent: async (/** @type {any} */ request) => {
+      generateContent: (/** @type {any} */ request) => {
         calls.push(request);
-        if (text instanceof Error) throw text;
-        return { text };
+        if (text instanceof Error) return Promise.reject(text);
+        return Promise.resolve({ text });
       },
     },
   };

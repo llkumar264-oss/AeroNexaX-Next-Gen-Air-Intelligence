@@ -6,11 +6,19 @@ import { moderatorForm, moderatorToken, STATUS_LABELS } from './moderation.js';
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
+const MS_PER_MINUTE = 60_000;
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
+const TWO_DAYS_HOURS = 48;
+const MAX_SEVERITY_PIPS = 5;
+
 function timeAgo(/** @type {string} */ iso) {
-  const minutes = Math.round((Date.parse(iso) - Date.now()) / 60_000);
-  if (Math.abs(minutes) < 60) return relative.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  return Math.abs(hours) < 48 ? relative.format(hours, 'hour') : relative.format(Math.round(hours / 24), 'day');
+  const minutes = Math.round((Date.parse(iso) - Date.now()) / MS_PER_MINUTE);
+  if (Math.abs(minutes) < MINUTES_PER_HOUR) return relative.format(minutes, 'minute');
+  const hours = Math.round(minutes / MINUTES_PER_HOUR);
+  return Math.abs(hours) < TWO_DAYS_HOURS
+    ? relative.format(hours, 'hour')
+    : relative.format(Math.round(hours / HOURS_PER_DAY), 'day');
 }
 
 /**
@@ -112,7 +120,9 @@ export function reportItem(item, { moderation, onReload }) {
       el(
         'span',
         { class: 'severity', role: 'img', 'aria-label': `Severity ${item.severity} of 5` },
-        Array.from({ length: 5 }, (_, i) => el('i', { class: i < item.severity ? `on lvl-bg-${item.severity}` : '' })),
+        Array.from({ length: MAX_SEVERITY_PIPS }, (_, i) =>
+          el('i', { class: i < item.severity ? `on lvl-bg-${item.severity}` : '' }),
+        ),
       ),
     ),
     el('p', { class: 'report__summary' }, item.summary),

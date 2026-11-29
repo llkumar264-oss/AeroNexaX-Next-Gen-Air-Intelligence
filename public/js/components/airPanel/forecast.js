@@ -2,6 +2,32 @@ import { computeIndex } from '/shared/aqi.js';
 import { el, replaceChildren, svg } from '../../dom.js';
 import { WHO_GUIDELINE } from './gauge.js';
 
+const CLOCK_START = 11;
+const CLOCK_END = 16;
+const CHART = Object.freeze({
+  minWidth: 300,
+  defaultWidth: 720,
+  compactBreakpoint: 500,
+  compactHeight: 180,
+  tallHeight: 220,
+  compactTickEvery: 6,
+  tallTickEvery: 3,
+  padTop: 16,
+  padRight: 8,
+  padBottom: 26,
+  padLeft: 34,
+  minMaxPm25: 60,
+  headroomMultiplier: 1.1,
+  barOffsetShare: 0.18,
+  barWidthShare: 0.64,
+  barRadius: 3,
+  bandRadius: 6,
+  tickBaselineOffset: 8,
+  gridStep: 50,
+  axisLabelOffset: 6,
+  axisTextDy: 4,
+});
+
 const weekday = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
   day: 'numeric',
@@ -40,7 +66,7 @@ export function renderForecastTable(tableHost, hourly, standard) {
           el(
             'tr',
             {},
-            el('th', { scope: 'row' }, point.time.slice(11, 16)),
+            el('th', { scope: 'row' }, point.time.slice(CLOCK_START, CLOCK_END)),
             el('td', {}, Math.round(point.pm25)),
             el('td', {}, computeIndex({ pm25: point.pm25 }, standard)?.label ?? '—'),
           ),
@@ -51,26 +77,40 @@ export function renderForecastTable(tableHost, hourly, standard) {
 }
 
 /**
- * Render the 24-hour PM2.5 bar chart SVG and its companion table.
- * @param {Element} chart
- * @param {Element} caption
- * @param {Element | null} tableHost
+ * @param {any} layout
  * @param {any[]} hourly
  * @param {any} windows
  * @param {'naqi' | 'us'} standard
- * @returns {void}
  */
-export function renderForecast(chart, caption, tableHost, hourly, windows, standard) {
-  // Draw at the real pixel width so text never gets squashed on phones.
-  const width = Math.max(300, Math.round(chart.clientWidth) || 720);
-  const height = width < 500 ? 180 : 220;
-  const tickEvery = width < 500 ? 6 : 3;
-  const pad = { top: 16, right: 8, bottom: 26, left: 34 };
-  const innerW = width - pad.left - pad.right;
-  const innerH = height - pad.top - pad.bottom;
-  const max = Math.max(60, ...hourly.map((p) => p.pm25)) * 1.1;
-  const barW = innerW / hourly.length;
-  const y = (/** @type {number} */ value) => pad.top + innerH - (value / max) * innerH;
+/** @param {any} layout */
+function buildForecastGrid({ width, pad, max, y }) {
+  const gridValues = [
+    0,
+    Math.round(max / 2 / CHART.gridStep) * CHART.gridStep,
+    Math.floor(max / CHART.gridStep) * CHART.gridStep,
+  ].filter((v, i, all) => all.indexOf(v) === i);
+  const grid = gridValues.map((v) => [
+    svg('line', { class: 'forecast__grid', x1: pad.left, x2: width - pad.right, y1: y(v), y2: y(v) }),
+    svg('text', { class: 'forecast__axis', x: pad.left - CHART.axisLabelOffset, y: y(v) + CHART.axisTextDy }, v),
+  ]);
+  const who = svg('line', {
+    class: 'forecast__who',
+    x1: pad.left,
+    x2: width - pad.right,
+    y1: y(WHO_GUIDELINE.pm25),
+    y2: y(WHO_GUIDELINE.pm25),
+  });
+  return [grid.flat(), who];
+}
+
+/**
+ * @param {any} layout
+ * @param {any[]} hourly
+ * @param {any} windows
+ * @param {'naqi' | 'us'} standard
+ */
+function buildForecastLayers(layout, hourly, windows, standard) {
+  const { height, tickEvery, pad, innerH, barW, y } = layout;
   const inWindow = (/** @type {any} */ point, /** @type {any} */ win) =>
     win && point.epoch >= win.startEpoch && point.epoch < win.endEpoch;
 
@@ -83,7 +123,7 @@ export function renderForecast(chart, caption, tableHost, hourly, windows, stand
       y: pad.top,
       width: indices.length * barW,
       height: innerH,
-      rx: 6,
+      rx: CHART.bandRadius,
     });
   });
 
@@ -93,13 +133,17 @@ export function renderForecast(chart, caption, tableHost, hourly, windows, stand
       'rect',
       {
         class: `forecast__bar lvl-${index?.level ?? 'none'}`,
-        x: pad.left + i * barW + barW * 0.18,
+        x: pad.left + i * barW + barW * CHART.barOffsetShare,
         y: y(point.pm25),
-        width: barW * 0.64,
+        width: barW * CHART.barWidthShare,
         height: Math.max(1, pad.top + innerH - y(point.pm25)),
-        rx: 3,
+        rx: CHART.barRadius,
       },
-      svg('title', {}, `${point.time.slice(11, 16)}: ${Math.round(point.pm25)} µg/m³, ${index?.label ?? ''}`),
+      svg(
+        'title',
+        {},
+        `${point.time.slice(CLOCK_START, CLOCK_END)}: ${Math.round(point.pm25)} µg/m³, ${index?.label ?? ''}`,
+      ),
     );
   });
 
@@ -108,43 +152,53 @@ export function renderForecast(chart, caption, tableHost, hourly, windows, stand
       i % tickEvery === 0
         ? svg(
             'text',
-            { class: 'forecast__tick', x: pad.left + i * barW + barW / 2, y: height - 8 },
-            point.time.slice(11, 16),
+            { class: 'forecast__tick', x: pad.left + i * barW + barW / 2, y: height - CHART.tickBaselineOffset },
+            point.time.slice(CLOCK_START, CLOCK_END),
           )
         : null,
     )
     .filter(Boolean);
 
-  const gridValues = [0, Math.round(max / 2 / 50) * 50, Math.floor(max / 50) * 50].filter(
-    (v, i, all) => all.indexOf(v) === i,
-  );
-  const grid = gridValues.map((v) => [
-    svg('line', { class: 'forecast__grid', x1: pad.left, x2: width - pad.right, y1: y(v), y2: y(v) }),
-    svg('text', { class: 'forecast__axis', x: pad.left - 6, y: y(v) + 4 }, v),
-  ]);
-  const who = svg('line', {
-    class: 'forecast__who',
-    x1: pad.left,
-    x2: width - pad.right,
-    y1: y(WHO_GUIDELINE.pm25),
-    y2: y(WHO_GUIDELINE.pm25),
-  });
+  return [...buildForecastGrid(layout), bands, bars, labels];
+}
 
+/**
+ * Render the 24-hour PM2.5 bar chart SVG and its companion table.
+ * @param {{
+ *   chart: Element,
+ *   caption: Element,
+ *   tableHost: Element | null,
+ *   hourly: any[],
+ *   windows: any,
+ *   standard: 'naqi' | 'us',
+ * }} options
+ * @returns {void}
+ */
+export function renderForecast({ chart, caption, tableHost, hourly, windows, standard }) {
+  // Draw at the real pixel width so text never gets squashed on phones.
+  const width = Math.max(CHART.minWidth, Math.round(chart.clientWidth) || CHART.defaultWidth);
+  const height = width < CHART.compactBreakpoint ? CHART.compactHeight : CHART.tallHeight;
+  const tickEvery = width < CHART.compactBreakpoint ? CHART.compactTickEvery : CHART.tallTickEvery;
+  const pad = { top: CHART.padTop, right: CHART.padRight, bottom: CHART.padBottom, left: CHART.padLeft };
+  const innerW = width - pad.left - pad.right;
+  const innerH = height - pad.top - pad.bottom;
+  const max = Math.max(CHART.minMaxPm25, ...hourly.map((p) => p.pm25)) * CHART.headroomMultiplier;
+  const barW = innerW / hourly.length;
+  const y = (/** @type {number} */ value) => pad.top + innerH - (value / max) * innerH;
+
+  const layers = buildForecastLayers(
+    { width, height, tickEvery, pad, innerH, max, barW, y },
+    hourly,
+    windows,
+    standard,
+  );
   replaceChildren(
     chart,
-    svg(
-      'svg',
-      { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-labelledby': 'forecast-caption' },
-      grid.flat(),
-      bands,
-      bars,
-      who,
-      labels,
-    ),
+    svg('svg', { viewBox: `0 0 ${width} ${height}`, role: 'img', 'aria-labelledby': 'forecast-caption' }, ...layers),
   );
 
   const peak = hourly.reduce((a, b) => (b.pm25 > a.pm25 ? b : a));
-  caption.textContent = `Hourly PM2.5 for the next ${hourly.length} hours. The dashed line is the WHO guideline of ${WHO_GUIDELINE.pm25} µg/m³. Peak ${Math.round(peak.pm25)} µg/m³ at ${peak.time.slice(11, 16)}.${
+  caption.textContent = `Hourly PM2.5 for the next ${hourly.length} hours. The dashed line is the WHO guideline of ${WHO_GUIDELINE.pm25} µg/m³. Peak ${Math.round(peak.pm25)} µg/m³ at ${peak.time.slice(CLOCK_START, CLOCK_END)}.${
     windows ? ` Cleanest from ${windows.best.start} to ${windows.best.end}.` : ''
   }`;
 

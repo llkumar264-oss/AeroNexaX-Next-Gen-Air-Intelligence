@@ -6,7 +6,7 @@ import compression from 'compression';
 import { rateLimit } from 'express-rate-limit';
 import { createApiRouter } from './routes/api.js';
 import { createComplaintsRouter } from './routes/complaints.js';
-import { JSON_BODY_LIMIT, REPORT_RATE_LIMIT_WINDOW_MS } from './lib/constants.js';
+import { HTTP_STATUS, JSON_BODY_LIMIT, REPORT_RATE_LIMIT_WINDOW_MS } from './lib/constants.js';
 import { ERROR_CODES, HttpError } from './lib/errors.js';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
@@ -70,7 +70,8 @@ function limiter({ windowMs, limit }) {
     limit,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    handler: (_req, _res, next) => next(new HttpError(429, 'Too many requests. Please wait a minute and try again.')),
+    handler: (_req, _res, next) =>
+      next(new HttpError(HTTP_STATUS.tooManyRequests, 'Too many requests. Please wait a minute and try again.')),
   });
 }
 
@@ -79,7 +80,7 @@ const requireJsonContentType = (req, _res, next) => {
   const hasBody = Number(req.headers['content-length'] ?? 0) > 0 || Boolean(req.headers['transfer-encoding']);
   if ((req.method === 'POST' || req.method === 'PATCH') && (hasBody || req.headers['content-type'] !== undefined)) {
     if (!req.is('application/json')) {
-      return next(new HttpError(415, 'Content-Type must be application/json.'));
+      return next(new HttpError(HTTP_STATUS.unsupportedMediaType, 'Content-Type must be application/json.'));
     }
   }
   return next();
@@ -129,7 +130,9 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
   app.use('/api', createApiRouter({ airQuality, geocoding, assistant, aiLimiter, meta }));
   app.use(
     '/api',
-    /** @type {import('express').RequestHandler} */ ((_req, _res, next) => next(new HttpError(404, 'Not found.'))),
+    /** @type {import('express').RequestHandler} */ (
+      (_req, _res, next) => next(new HttpError(HTTP_STATUS.notFound, 'Not found.'))
+    ),
   );
 
   // Shared pure modules, so the browser runs exactly the server's maths.
@@ -147,7 +150,7 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
   // Express recognises error handlers by their four-argument signature.
   app.use((/** @type {any} */ error, req, res, _next) => {
     const isBadJson = error.type === 'entity.parse.failed' || error.type === 'entity.too.large';
-    const status = isBadJson ? 400 : (error.status ?? 500);
+    const status = isBadJson ? HTTP_STATUS.badRequest : (error.status ?? HTTP_STATUS.internalError);
     let message = 'Something went wrong on our side.';
     /** @type {string} */
     let code = ERROR_CODES.INTERNAL_ERROR;
@@ -159,7 +162,7 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
       code = error.code;
     }
 
-    if (status >= 500) {
+    if (status >= HTTP_STATUS.internalError) {
       logger.error?.('request.failed', { path: req.path, status, error: error.message, cause: error.cause?.message });
     }
     res.status(status).json({ error: { code, message, details: error.details } });

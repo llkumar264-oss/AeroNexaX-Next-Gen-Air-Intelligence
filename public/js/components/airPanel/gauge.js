@@ -5,6 +5,8 @@ import { el, fmt, replaceChildren, svg } from '../../dom.js';
 export const WHO_GUIDELINE = Object.freeze({ pm25: 15, pm10: 45, no2: 25, o3: 100, so2: 40, co: 4000 });
 export const STANDARD_NAMES = Object.freeze({ [STANDARDS.NAQI]: 'India NAQI', [STANDARDS.US]: 'US AQI' });
 const MAX_INDEX = 500;
+const WHO_METER_SCALE = 10;
+const WHO_OVER_THRESHOLD = 1.05;
 
 /**
  * Render the circular AQI gauge SVG and centre readout.
@@ -69,7 +71,7 @@ export function renderPollutants(list, pollutants) {
       const value = /** @type {number} */ (pollutants[key]);
       const ratio = value / WHO_GUIDELINE[/** @type {keyof typeof WHO_GUIDELINE} */ (key)];
       const meter = el('span', { class: 'meter__fill' });
-      meter.style.setProperty('--fill', String(Math.min(ratio / 10, 1)));
+      meter.style.setProperty('--fill', String(Math.min(ratio / WHO_METER_SCALE, 1)));
       return el(
         'li',
         { class: `pollutant ${ratio > 1 ? 'pollutant--over' : ''}`, title: meta.note },
@@ -79,7 +81,7 @@ export function renderPollutants(list, pollutants) {
         el(
           'span',
           { class: 'pollutant__ratio' },
-          ratio >= 1.05 ? `${fmt(ratio)}× WHO guideline` : 'Within WHO guideline',
+          ratio >= WHO_OVER_THRESHOLD ? `${fmt(ratio)}× WHO guideline` : 'Within WHO guideline',
         ),
       );
     });

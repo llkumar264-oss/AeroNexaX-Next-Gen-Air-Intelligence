@@ -3,6 +3,10 @@ import { findDuplicate, roundCoordinate, summarizeReports, triageByRules } from 
 import { toPublic } from './complaintStore.js';
 
 const MAX_LIST = 100;
+const NEARBY_FETCH_LIMIT = 1000;
+const DUPLICATE_FETCH_LIMIT = 200;
+const VOTER_HASH_LENGTH = 32;
+const ISO_DATE_LENGTH = 10;
 
 /**
  * Community-report workflow: triage (AI with rule fallback), duplicate
@@ -17,12 +21,12 @@ const MAX_LIST = 100;
 export function createComplaintService({ store, assistant, salt, now = Date.now }) {
   // Only a salted hash of the IP is kept, to stop the same person confirming twice.
   const voterHash = (/** @type {string} */ ip) =>
-    createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 32);
+    createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, VOTER_HASH_LENGTH);
 
   return {
     /** @param {{ lat: number, lon: number, radiusKm: number, status?: string, category?: string }} query */
     async list({ lat, lon, radiusKm, status, category }) {
-      const records = await store.findNearby({ lat, lon, radiusKm, limit: 1000 });
+      const records = await store.findNearby({ lat, lon, radiusKm, limit: NEARBY_FETCH_LIMIT });
       const items = records
         .filter(
           (/** @type {any} */ record) =>
@@ -39,17 +43,18 @@ export function createComplaintService({ store, assistant, salt, now = Date.now 
      */
     async submit({ location, category, description, userSeverity, ip, air, language }) {
       const point = { lat: roundCoordinate(location.lat), lon: roundCoordinate(location.lon) };
-      const date = new Date(now()).toISOString().slice(0, 10);
+      const date = new Date(now()).toISOString().slice(0, ISO_DATE_LENGTH);
       const report = { category, description, placeName: location.name, userSeverity };
       const rules = triageByRules(report, { ...air, date });
 
       // Merge with an existing report before spending an AI call.
-      const nearby = await store.findNearby({ ...point, radiusKm: 1, limit: 200 });
+      const nearby = await store.findNearby({ ...point, radiusKm: 1, limit: DUPLICATE_FETCH_LIMIT });
       const duplicate = findDuplicate(nearby, { ...point, category: rules.category }, { now: now() });
       if (duplicate) {
         const confirmed = await store.confirm(duplicate.id, voterHash(ip));
-        if (confirmed)
+        if (confirmed) {
           return { outcome: confirmed.added ? 'confirmed' : 'already-confirmed', item: toPublic(confirmed.record) };
+        }
       }
 
       const triage = await assistant.triageComplaint({ report, air, date, language, fallback: rules });

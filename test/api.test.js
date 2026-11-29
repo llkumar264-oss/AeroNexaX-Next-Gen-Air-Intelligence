@@ -24,10 +24,10 @@ const upstreamCalls = [];
  * @param {string} service
  * @param {URL} url
  */
-async function fakeFetchJson(service, url) {
+function fakeFetchJson(service, url) {
   upstreamCalls.push(url.toString());
-  if (url.searchParams.get('latitude') === '0.00') throw new UpstreamError(service, new Error('down'));
-  return url.hostname.startsWith('geo') ? geocodePayload : openMeteoPayload();
+  if (url.searchParams.get('latitude') === '0.00') return Promise.reject(new UpstreamError(service, new Error('down')));
+  return Promise.resolve(url.hostname.startsWith('geo') ? geocodePayload : openMeteoPayload());
 }
 
 before(async () => {

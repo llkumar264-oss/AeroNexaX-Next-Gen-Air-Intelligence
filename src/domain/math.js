@@ -8,8 +8,16 @@
  * @param {number} [digits=0]
  * @returns {number}
  */
+const DECIMAL_BASE = 10;
+
+/**
+ * Round `value` to `digits` decimal places.
+ * @param {number} value
+ * @param {number} [digits=0]
+ * @returns {number}
+ */
 export function round(value, digits = 0) {
-  const factor = 10 ** digits;
+  const factor = DECIMAL_BASE ** digits;
   return Math.round(value * factor) / factor;
 }
 

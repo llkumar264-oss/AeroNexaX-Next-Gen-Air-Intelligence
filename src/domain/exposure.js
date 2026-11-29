@@ -112,9 +112,16 @@ export function dailyIndoorAverage({ outdoor, volumeM3, ventilation, cadr, sourc
   const background = indoorConcentration({ outdoor, volumeM3, ventilation, cadr });
   return sources.reduce((total, { emission, hours }) => {
     const added = indoorConcentration({ outdoor: 0, volumeM3, ventilation, cadr, emission });
-    return total + added * (hours / 24);
+    return total + added * (hours / HOURS_PER_DAY);
   }, background);
 }
+
+const TARGET_ACH_SMOKE = 5;
+const M3_H_PER_CFM = 1.699;
+const DAYS_PER_WEEK = 7;
+const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
+const SLEEP_HOURS = 8;
 
 /**
  * CADR that gives `targetAch` clean-air changes per hour.
@@ -123,9 +130,9 @@ export function dailyIndoorAverage({ outdoor, volumeM3, ventilation, cadr, sourc
  * @param {number} [targetAch]
  * @returns {{ m3PerHour: number, cfm: number }}
  */
-export function recommendedCadr(volumeM3, targetAch = 5) {
+export function recommendedCadr(volumeM3, targetAch = TARGET_ACH_SMOKE) {
   const m3PerHour = Math.ceil(volumeM3 * targetAch);
-  return { m3PerHour, cfm: Math.ceil(m3PerHour / 1.699) };
+  return { m3PerHour, cfm: Math.ceil(m3PerHour / M3_H_PER_CFM) };
 }
 
 /**
@@ -142,7 +149,7 @@ export const cigarettesEquivalent = (avgPm25) => round(Math.max(0, avgPm25) / CI
  */
 export function dailyCommuteHours({ mode, distanceKm, daysPerWeek }) {
   if (mode === 'wfh' || distanceKm <= 0 || daysPerWeek <= 0) return 0;
-  return ((distanceKm * 2) / COMMUTE_MODES[mode].speedKmh) * (daysPerWeek / 7);
+  return ((distanceKm * 2) / COMMUTE_MODES[mode].speedKmh) * (daysPerWeek / DAYS_PER_WEEK);
 }
 
 /**
@@ -170,11 +177,11 @@ export function dailyDose(scenario, air) {
   const commuteExposure = scenario.commute.mode === 'car' ? scenario.carCabinFactor : commuteMode.exposureFactor;
   const maskable = !['car', 'metro'].includes(scenario.commute.mode);
 
-  const exerciseHours = scenario.exerciseMinutes / 60;
+  const exerciseHours = scenario.exerciseMinutes / MINUTES_PER_HOUR;
   const exerciseConcentration = scenario.exerciseIndoors ? awakePm25 : air.exerciseOutdoor * outerProtection;
   const errandHours = scenario.errandHours;
-  const sleepHours = 8;
-  const awakeIndoorHours = Math.max(0, 24 - sleepHours - commuteHours - exerciseHours - errandHours);
+  const sleepHours = SLEEP_HOURS;
+  const awakeIndoorHours = Math.max(0, HOURS_PER_DAY - sleepHours - commuteHours - exerciseHours - errandHours);
 
   const segments = [
     ['sleep', 'Sleeping at home', sleepHours, filteredPm25, BREATHING_RATE.sleep],

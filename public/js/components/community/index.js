@@ -7,17 +7,7 @@ import { saveModeratorToken } from './moderation.js';
 import { renderRadar } from './radar.js';
 import { reportItem, triageCard } from './reportItem.js';
 
-/**
- * Community air-watch: report form with AI triage, dashboard (KPIs, radar,
- * breakdown, trend) and a moderated report list.
- * @param {{ getPlace: () => import('../../../../src/types.js').LocationPoint | null, getLanguage: () => string, onStats?: (stats: any, radiusKm: number) => void }} options
- * @returns {{ load: () => Promise<void>, enableModeration: () => void }}
- */
-export function initCommunity({ getPlace, getLanguage, onStats }) {
-  const form = /** @type {HTMLFormElement} */ ($('#report-form'));
-  const description = /** @type {HTMLTextAreaElement} */ (form.elements.namedItem('description'));
-  let moderation = false;
-
+function populateCategories() {
   replaceChildren(
     $('#category-choices'),
     Object.entries(COMPLAINT_CATEGORIES).map(([id, { label }], index) =>
@@ -32,45 +22,18 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
   for (const [id, { label }] of Object.entries(COMPLAINT_CATEGORIES)) {
     $('#category-filter')?.append(el('option', { value: id }, label));
   }
+}
+
+/**
+ * @param {HTMLFormElement} form
+ * @param {HTMLTextAreaElement} description
+ * @param {{ getPlace: () => import('../../../../src/types.js').LocationPoint | null, getLanguage: () => string, onSubmitted: () => void }} options
+ */
+function bindReportForm(form, description, { getPlace, getLanguage, onSubmitted }) {
   description.addEventListener('input', () => {
     const count = $('#desc-count');
     if (count) count.textContent = `${description.value.length} / 600`;
   });
-
-  async function load() {
-    const place = getPlace();
-    if (!place) return;
-    const radiusKm = Number(/** @type {HTMLSelectElement} */ ($('#radius-select')).value);
-    const status = /** @type {HTMLSelectElement} */ ($('#status-filter')).value;
-    const category = /** @type {HTMLSelectElement} */ ($('#category-filter')).value;
-    try {
-      const { items, stats } = await api.complaints({
-        lat: place.lat,
-        lon: place.lon,
-        radiusKm,
-        status,
-        category,
-      });
-      /** @type {HTMLElement} */ ($('#c-total')).textContent = String(stats.total);
-      /** @type {HTMLElement} */ ($('#c-open')).textContent = String(stats.byStatus.open + stats.byStatus.in_review);
-      /** @type {HTMLElement} */ ($('#c-resolved')).textContent =
-        `${stats.byStatus.resolved} (${stats.resolvedShare}%)`;
-      /** @type {HTMLElement} */ ($('#c-confirmations')).textContent = String(stats.confirmations);
-      /** @type {HTMLElement} */ ($('#report-location')).textContent =
-        `Reports are pinned to ${place.name}, to about 100 m.`;
-      renderRadar($('#radar'), items, place, radiusKm);
-      renderBreakdown(stats);
-      replaceChildren(
-        $('#reports'),
-        items.length
-          ? items.map((/** @type {any} */ item) => reportItem(item, { moderation, onReload: load }))
-          : el('li', { class: 'empty' }, 'No reports match. Spotted burning or dust? File the first one.'),
-      );
-      onStats?.(stats, radiusKm);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : 'Could not load community reports.');
-    }
-  }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -100,7 +63,7 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
       triage.hidden = false;
       description.value = '';
       /** @type {HTMLElement} */ ($('#desc-count')).textContent = '0 / 600';
-      load();
+      onSubmitted();
     } catch (error) {
       message.textContent = formatApiError(error);
     } finally {
@@ -108,11 +71,60 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
       button.textContent = 'Submit report';
     }
   });
+}
 
+/**
+ * @param {any} stats
+ * @param {string} placeName
+ */
+function updateCommunityStats(stats, placeName) {
+  /** @type {HTMLElement} */ ($('#c-total')).textContent = String(stats.total);
+  /** @type {HTMLElement} */ ($('#c-open')).textContent = String(stats.byStatus.open + stats.byStatus.in_review);
+  /** @type {HTMLElement} */ ($('#c-resolved')).textContent = `${stats.byStatus.resolved} (${stats.resolvedShare}%)`;
+  /** @type {HTMLElement} */ ($('#c-confirmations')).textContent = String(stats.confirmations);
+  /** @type {HTMLElement} */ ($('#report-location')).textContent =
+    `Reports are pinned to ${placeName}, to about 100 m.`;
+}
+
+/**
+ * Community air-watch: report form with AI triage, dashboard (KPIs, radar,
+ * breakdown, trend) and a moderated report list.
+ * @param {{ getPlace: () => import('../../../../src/types.js').LocationPoint | null, getLanguage: () => string, onStats?: (stats: any, radiusKm: number) => void }} options
+ * @returns {{ load: () => Promise<void>, enableModeration: () => void }}
+ */
+export function initCommunity({ getPlace, getLanguage, onStats }) {
+  const form = /** @type {HTMLFormElement} */ ($('#report-form'));
+  const description = /** @type {HTMLTextAreaElement} */ (form.elements.namedItem('description'));
+  let moderation = false;
+  populateCategories();
+
+  async function load() {
+    const place = getPlace();
+    if (!place) return;
+    const radiusKm = Number(/** @type {HTMLSelectElement} */ ($('#radius-select')).value);
+    const status = /** @type {HTMLSelectElement} */ ($('#status-filter')).value;
+    const category = /** @type {HTMLSelectElement} */ ($('#category-filter')).value;
+    try {
+      const { items, stats } = await api.complaints({ lat: place.lat, lon: place.lon, radiusKm, status, category });
+      updateCommunityStats(stats, place.name ?? 'Your location');
+      renderRadar($('#radar'), items, place, radiusKm);
+      renderBreakdown(stats);
+      replaceChildren(
+        $('#reports'),
+        items.length
+          ? items.map((/** @type {any} */ item) => reportItem(item, { moderation, onReload: load }))
+          : el('li', { class: 'empty' }, 'No reports match. Spotted burning or dust? File the first one.'),
+      );
+      onStats?.(stats, radiusKm);
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not load community reports.');
+    }
+  }
+
+  bindReportForm(form, description, { getPlace, getLanguage, onSubmitted: load });
   for (const id of ['#radius-select', '#status-filter', '#category-filter']) {
     $(id)?.addEventListener('change', load);
   }
-
   $('#moderator-form')?.addEventListener('submit', (/** @type {SubmitEvent} */ event) => {
     event.preventDefault();
     saveModeratorToken(/** @type {HTMLInputElement} */ ($('#moderator-token')).value);

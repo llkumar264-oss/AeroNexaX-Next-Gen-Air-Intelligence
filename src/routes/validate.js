@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { HTTP_STATUS } from '../lib/constants.js';
 import { ERROR_CODES, HttpError } from '../lib/errors.js';
 
 /**
@@ -13,7 +14,7 @@ export function parse(schema, input) {
   const result = schema.safeParse(input);
   if (!result.success) {
     const details = result.error.issues.map(({ path, message }) => ({ field: path.join('.'), message }));
-    throw new HttpError(400, 'Some of the details you sent are invalid.', {
+    throw new HttpError(HTTP_STATUS.badRequest, 'Some of the details you sent are invalid.', {
       details,
       code: ERROR_CODES.VALIDATION_ERROR,
     });
@@ -31,10 +32,10 @@ const digest = (/** @type {string} */ value) => createHash('sha256').update(valu
  */
 export function requireAdmin(adminToken) {
   return (req, _res, next) => {
-    if (!adminToken) return next(new HttpError(403, 'Moderation is not enabled on this server.'));
+    if (!adminToken) return next(new HttpError(HTTP_STATUS.forbidden, 'Moderation is not enabled on this server.'));
     const supplied = (req.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
     if (!supplied || !timingSafeEqual(digest(supplied), digest(adminToken))) {
-      return next(new HttpError(401, 'A valid moderator token is required.'));
+      return next(new HttpError(HTTP_STATUS.unauthorized, 'A valid moderator token is required.'));
     }
     return next();
   };

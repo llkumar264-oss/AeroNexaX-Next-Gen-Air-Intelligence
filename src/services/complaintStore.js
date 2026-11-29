@@ -21,6 +21,8 @@ import { cellKey, haversineKm, neighbourCells } from '../domain/complaints.js';
  */
 
 const MAX_VOTERS = 500;
+const DEFAULT_MAX_RECORDS = 5000;
+const FIRESTORE_QUERY_LIMIT = 1000;
 
 /**
  * Remove server-only fields before a record leaves the API.
@@ -67,35 +69,35 @@ function withConfirmation(record, voterHash) {
  * @param {{ maxRecords?: number }} [options]
  * @returns {ComplaintStore}
  */
-export function createMemoryComplaintStore({ maxRecords = 5000 } = {}) {
+export function createMemoryComplaintStore({ maxRecords = DEFAULT_MAX_RECORDS } = {}) {
   const records = new Map();
 
   return {
     kind: 'memory',
-    async create(record) {
+    create(record) {
       records.set(record.id, record);
       if (records.size > maxRecords) records.delete(records.keys().next().value);
-      return record;
+      return Promise.resolve(record);
     },
-    async findNearby(query) {
-      return nearby([...records.values()], query);
+    findNearby(query) {
+      return Promise.resolve(nearby([...records.values()], query));
     },
-    async get(id) {
-      return records.get(id) ?? null;
+    get(id) {
+      return Promise.resolve(records.get(id) ?? null);
     },
-    async confirm(id, voterHash) {
+    confirm(id, voterHash) {
       const record = records.get(id);
-      if (!record) return null;
+      if (!record) return Promise.resolve(null);
       const result = withConfirmation(record, voterHash);
       records.set(id, result.record);
-      return result;
+      return Promise.resolve(result);
     },
-    async updateStatus(id, { status, note }) {
+    updateStatus(id, { status, note }) {
       const record = records.get(id);
-      if (!record) return null;
+      if (!record) return Promise.resolve(null);
       const next = { ...record, status, statusNote: note, updatedAt: new Date().toISOString() };
       records.set(id, next);
-      return next;
+      return Promise.resolve(next);
     },
   };
 }
@@ -115,7 +117,10 @@ export function createFirestoreComplaintStore({ firestore, collection = 'complai
     },
     async findNearby(query) {
       // Equality on an indexed cell key needs no composite index. Distance is filtered in memory.
-      const snapshot = await reports.where('cell', 'in', neighbourCells(query.lat, query.lon)).limit(1000).get();
+      const snapshot = await reports
+        .where('cell', 'in', neighbourCells(query.lat, query.lon))
+        .limit(FIRESTORE_QUERY_LIMIT)
+        .get();
       return nearby(
         snapshot.docs.map((doc) => doc.data()),
         query,
@@ -125,7 +130,7 @@ export function createFirestoreComplaintStore({ firestore, collection = 'complai
       const doc = await reports.doc(id).get();
       return doc.exists ? doc.data() : null;
     },
-    async confirm(id, voterHash) {
+    confirm(id, voterHash) {
       return firestore.runTransaction(async (transaction) => {
         const ref = reports.doc(id);
         const doc = await transaction.get(ref);

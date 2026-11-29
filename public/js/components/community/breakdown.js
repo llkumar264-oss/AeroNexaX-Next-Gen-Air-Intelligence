@@ -1,5 +1,7 @@
 import { $, el, replaceChildren } from '../../dom.js';
 
+const DAY_SLICE_START = 8;
+
 /**
  * Render category breakdown bars and the 7-day trend chart.
  * @param {{ byCategory: Array<{ label: string, count: number }>, last7Days: Array<{ date: string, count: number }> }} stats
@@ -34,7 +36,7 @@ export function renderBreakdown(stats) {
         'li',
         { title: `${day.date}: ${day.count}` },
         bar,
-        el('span', { class: 'trend__day' }, day.date.slice(8)),
+        el('span', { class: 'trend__day' }, day.date.slice(DAY_SLICE_START)),
         el('span', { class: 'visually-hidden' }, `${day.date}: ${day.count} reports`),
       );
     }),

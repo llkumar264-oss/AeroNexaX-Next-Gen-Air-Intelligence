@@ -8,26 +8,33 @@ function fakeFirestore() {
   const snapshot = (/** @type {string} */ id) => ({ exists: docs.has(id), data: () => structuredClone(docs.get(id)) });
   const ref = (/** @type {string} */ id) => ({
     id,
-    set: async (/** @type {any} */ data) => void docs.set(id, structuredClone(data)),
-    get: async () => snapshot(id),
-    update: async (/** @type {any} */ changes) => void docs.set(id, { ...docs.get(id), ...changes }),
+    set: (/** @type {any} */ data) => {
+      docs.set(id, structuredClone(data));
+      return Promise.resolve();
+    },
+    get: () => Promise.resolve(snapshot(id)),
+    update: (/** @type {any} */ changes) => {
+      docs.set(id, { ...docs.get(id), ...changes });
+      return Promise.resolve();
+    },
   });
   const collection = {
     doc: ref,
     where: (/** @type {string} */ field, /** @type {string} */ op, /** @type {unknown[]} */ values) => ({
       limit: () => ({
-        get: async () => ({
-          docs: [...docs.values()]
-            .filter((d) => op === 'in' && values.includes(d[field]))
-            .map((d) => ({ data: () => d })),
-        }),
+        get: () =>
+          Promise.resolve({
+            docs: [...docs.values()]
+              .filter((d) => op === 'in' && values.includes(d[field]))
+              .map((d) => ({ data: () => d })),
+          }),
       }),
     }),
   };
   return {
     docs,
     collection: () => collection,
-    runTransaction: async (/** @type {(tx: any) => Promise<any>} */ fn) =>
+    runTransaction: (/** @type {(tx: any) => Promise<any>} */ fn) =>
       fn({
         get: (/** @type {any} */ r) => r.get(),
         set: (/** @type {any} */ r, /** @type {any} */ data) => r.set(data),

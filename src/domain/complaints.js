@@ -61,7 +61,24 @@ export const CATEGORY_IDS = Object.freeze(Object.keys(COMPLAINT_CATEGORIES));
 export const STATUSES = Object.freeze(['open', 'in_review', 'resolved']);
 
 const EARTH_RADIUS_KM = 6371;
-const toRad = (/** @type {number} */ deg) => (deg * Math.PI) / 180;
+const HALF_CIRCLE_DEG = 180;
+const FULL_CIRCLE_DEG = 360;
+const COORDINATE_DECIMALS = 3;
+const SEVERE_AIR_LEVEL = 4;
+const MIN_SEVERITY = 1;
+const MAX_SEVERITY = 5;
+const MAX_SUMMARY_LENGTH = 140;
+const SUMMARY_TRUNCATE_LENGTH = 137;
+const DEFAULT_DUPLICATE_RADIUS_KM = 0.3;
+const DUPLICATE_WINDOW_HOURS = 6;
+const MS_PER_HOUR = 3_600_000;
+const DEFAULT_DUPLICATE_WINDOW_MS = DUPLICATE_WINDOW_HOURS * MS_PER_HOUR;
+const ISO_DATE_LENGTH = 10;
+const DAYS_IN_TREND = 7;
+const MS_PER_DAY = 86_400_000;
+const HOTSPOT_LIMIT = 3;
+
+const toRad = (/** @type {number} */ deg) => (deg * Math.PI) / HALF_CIRCLE_DEG;
 
 /**
  * Great-circle distance in km.
@@ -87,7 +104,7 @@ export function bearingDeg(a, b) {
   const x =
     Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) -
     Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lon - a.lon));
-  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  return ((Math.atan2(y, x) * HALF_CIRCLE_DEG) / Math.PI + FULL_CIRCLE_DEG) % FULL_CIRCLE_DEG;
 }
 
 /** Grid cell (~11 km) used to index reports for nearby queries. */
@@ -120,7 +137,7 @@ export function neighbourCells(lat, lon) {
  * @param {number} value
  * @returns {number}
  */
-export const roundCoordinate = (value) => round(value, 3);
+export const roundCoordinate = (value) => round(value, COORDINATE_DECIMALS);
 
 /**
  * Guess a category from free text when the reporter chose "other".
@@ -173,13 +190,16 @@ export function triageByRules(report, { level = 0, airLabel, date }) {
   const category = report.category === 'other' ? guessCategory(report.description) : report.category;
   const meta = COMPLAINT_CATEGORIES[/** @type {keyof typeof COMPLAINT_CATEGORIES} */ (category)];
   // Any extra source hurts most when the air is already unhealthy.
-  const airBoost = level >= 4 ? 1 : 0;
+  const airBoost = level >= SEVERE_AIR_LEVEL ? 1 : 0;
   const base = report.userSeverity ? Math.round((meta.baseSeverity + report.userSeverity) / 2) : meta.baseSeverity;
-  const summary = report.description.length > 140 ? `${report.description.slice(0, 137)}…` : report.description;
+  const summary =
+    report.description.length > MAX_SUMMARY_LENGTH
+      ? `${report.description.slice(0, SUMMARY_TRUNCATE_LENGTH)}…`
+      : report.description;
 
   return {
     category,
-    severity: clamp(base + airBoost, 1, 5),
+    severity: clamp(base + airBoost, MIN_SEVERITY, MAX_SEVERITY),
     authority: meta.authority,
     summary,
     letter: draftLetter({ category, description: report.description, placeName: report.placeName, date, airLabel }),
@@ -194,7 +214,11 @@ export function triageByRules(report, { level = 0, airLabel, date }) {
  * @param {{ radiusKm?: number, windowMs?: number, now?: number }} [options]
  * @returns {any | null}
  */
-export function findDuplicate(reports, candidate, { radiusKm = 0.3, windowMs = 6 * 3_600_000, now = Date.now() } = {}) {
+export function findDuplicate(
+  reports,
+  candidate,
+  { radiusKm = DEFAULT_DUPLICATE_RADIUS_KM, windowMs = DEFAULT_DUPLICATE_WINDOW_MS, now = Date.now() } = {},
+) {
   return (
     reports.find(
       (report) =>
@@ -206,7 +230,7 @@ export function findDuplicate(reports, candidate, { radiusKm = 0.3, windowMs = 6
   );
 }
 
-const dayKey = (/** @type {number} */ epoch) => new Date(epoch).toISOString().slice(0, 10);
+const dayKey = (/** @type {number} */ epoch) => new Date(epoch).toISOString().slice(0, ISO_DATE_LENGTH);
 
 /**
  * Dashboard statistics for the reports around a point.
@@ -236,7 +260,10 @@ export function summarizeReports(reports, { now = Date.now() } = {}) {
     cells.set(key, cell);
   }
 
-  const last7Days = Array.from({ length: 7 }, (_, i) => ({ date: dayKey(now - (6 - i) * 86_400_000), count: 0 }));
+  const last7Days = Array.from({ length: DAYS_IN_TREND }, (_, i) => ({
+    date: dayKey(now - (DAYS_IN_TREND - 1 - i) * MS_PER_DAY),
+    count: 0,
+  }));
   const dayIndex = new Map(last7Days.map((day, i) => [day.date, i]));
   for (const report of reports) {
     const index = dayIndex.get(dayKey(Date.parse(report.createdAt)));
@@ -245,7 +272,7 @@ export function summarizeReports(reports, { now = Date.now() } = {}) {
 
   const hotspots = [...cells.values()]
     .sort((a, b) => b.confirmations - a.confirmations)
-    .slice(0, 3)
+    .slice(0, HOTSPOT_LIMIT)
     .map(({ categories, ...cell }) => ({
       ...cell,
       topCategory: [...categories.entries()].sort((a, b) => b[1] - a[1])[0][0],

@@ -5,9 +5,14 @@
  * exposure a lot.
  */
 
+import { HOURS_PER_DAY } from './constants.js';
 import { round } from './math.js';
 
 const HOUR_MS = 3_600_000;
+const CLOCK_SLICE_START = 11;
+const CLOCK_SLICE_END = 16;
+const DATE_SLICE_END = 10;
+const MIN_FULL_DAY_HOURS = 12;
 
 /**
  * @typedef {{ time: string, epoch: number, pm25: number|null }} HourlyPoint
@@ -22,19 +27,21 @@ const HOUR_MS = 3_600_000;
  * @param {{ now?: number, horizonHours?: number }} [options]
  * @returns {HourlyPoint[]}
  */
-export function upcomingHours(hourly, { now = Date.now(), horizonHours = 24 } = {}) {
+export function upcomingHours(hourly, { now = Date.now(), horizonHours = HOURS_PER_DAY } = {}) {
   const from = now - HOUR_MS;
   return hourly.filter((point) => point.epoch > from && Number.isFinite(point.pm25)).slice(0, horizonHours);
 }
 
-const localClock = (/** @type {string} */ isoLocal) => isoLocal.slice(11, 16);
+const localClock = (/** @type {string} */ isoLocal) => isoLocal.slice(CLOCK_SLICE_START, CLOCK_SLICE_END);
 
 /** @param {HourlyPoint[]} points */
 function toWindow(points) {
   const mean = points.reduce((sum, point) => sum + /** @type {number} */ (point.pm25), 0) / points.length;
   const last = /** @type {HourlyPoint} */ (points.at(-1));
   const endEpoch = last.epoch + HOUR_MS;
-  const endHour = new Date(Date.parse(`${last.time}:00Z`) + HOUR_MS).toISOString().slice(11, 16);
+  const endHour = new Date(Date.parse(`${last.time}:00Z`) + HOUR_MS)
+    .toISOString()
+    .slice(CLOCK_SLICE_START, CLOCK_SLICE_END);
   return {
     start: localClock(points[0].time),
     end: endHour,
@@ -51,7 +58,7 @@ function toWindow(points) {
  * @param {{ now?: number, horizonHours?: number, windowHours?: number }} [options]
  * @returns {{ best: Window, worst: Window, mean: number } | null}
  */
-export function findAirWindows(hourly, { now, horizonHours = 24, windowHours = 2 } = {}) {
+export function findAirWindows(hourly, { now, horizonHours = HOURS_PER_DAY, windowHours = 2 } = {}) {
   const points = upcomingHours(hourly, { now, horizonHours });
   if (points.length < windowHours) return null;
 
@@ -88,13 +95,13 @@ export function dailyOutlook(hourly) {
   const days = new Map();
   for (const point of hourly) {
     if (!Number.isFinite(point.pm25)) continue;
-    const date = point.time.slice(0, 10);
+    const date = point.time.slice(0, DATE_SLICE_END);
     if (!days.has(date)) days.set(date, []);
     /** @type {HourlyPoint[]} */ (days.get(date)).push(point);
   }
 
   const summaries = [...days.entries()]
-    .filter(([, points]) => points.length >= 12)
+    .filter(([, points]) => points.length >= MIN_FULL_DAY_HOURS)
     .map(([date, points]) => {
       const cleanest = points.reduce((a, b) =>
         /** @type {number} */ (b.pm25) < /** @type {number} */ (a.pm25) ? b : a,

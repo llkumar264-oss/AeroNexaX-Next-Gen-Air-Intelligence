@@ -3,14 +3,40 @@ import { COMMUTE_MODES, VENTILATION } from '../domain/exposure.js';
 import { LANGUAGES } from '../services/assistant.js';
 import { CATEGORY_IDS, STATUSES } from '../domain/complaints.js';
 
+const BOUNDS = Object.freeze({
+  minLat: -90,
+  maxLat: 90,
+  minLon: -180,
+  maxLon: 180,
+  maxPlaceName: 120,
+  maxGeocodeQuery: 80,
+  maxHouseholdSize: 20,
+  maxCommuteKm: 150,
+  daysPerWeek: 7,
+  minRoomAreaM2: 5,
+  maxRoomAreaM2: 200,
+  maxPurifierCadr: 3000,
+  maxExerciseMin: 300,
+  maxErrandHours: 12,
+  minQuestion: 3,
+  maxQuestion: 500,
+  minRadiusKm: 0.5,
+  maxRadiusKm: 8,
+  defaultRadiusKm: 5,
+  minDescription: 10,
+  maxDescription: 600,
+  maxSeverity: 5,
+  maxNote: 300,
+});
+
 const stripControlChars = (/** @type {string} */ value) => value.replace(/\p{Cc}/gu, ' ').trim();
 
-const latitude = z.coerce.number().min(-90).max(90);
-const longitude = z.coerce.number().min(-180).max(180);
+const latitude = z.coerce.number().min(BOUNDS.minLat).max(BOUNDS.maxLat);
+const longitude = z.coerce.number().min(BOUNDS.minLon).max(BOUNDS.maxLon);
 const placeName = z
   .string()
   .trim()
-  .max(120)
+  .max(BOUNDS.maxPlaceName)
   .regex(/^[^<>{}]*$/, 'Place name contains unsupported characters')
   .transform(stripControlChars);
 
@@ -18,7 +44,7 @@ export const coordinatesQuery = z.object({ lat: latitude, lon: longitude }).stri
 
 export const geocodeQuery = z
   .object({
-    q: z.string().trim().min(2, 'Type at least 2 characters').max(80).transform(stripControlChars),
+    q: z.string().trim().min(2, 'Type at least 2 characters').max(BOUNDS.maxGeocodeQuery).transform(stripControlChars),
   })
   .strict();
 
@@ -28,7 +54,7 @@ export const profileSchema = z
   .object({
     household: z
       .object({
-        size: z.number().int().min(1).max(20),
+        size: z.number().int().min(1).max(BOUNDS.maxHouseholdSize),
         children: z.boolean(),
         elderly: z.boolean(),
         pregnant: z.boolean(),
@@ -39,15 +65,15 @@ export const profileSchema = z
     commute: z
       .object({
         mode: z.enum(Object.keys(COMMUTE_MODES)),
-        distanceKm: z.number().min(0).max(150),
-        daysPerWeek: z.number().int().min(0).max(7),
+        distanceKm: z.number().min(0).max(BOUNDS.maxCommuteKm),
+        daysPerWeek: z.number().int().min(0).max(BOUNDS.daysPerWeek),
       })
       .strict(),
     home: z
       .object({
-        roomAreaM2: z.number().min(5).max(200),
+        roomAreaM2: z.number().min(BOUNDS.minRoomAreaM2).max(BOUNDS.maxRoomAreaM2),
         ventilation: z.enum(Object.keys(VENTILATION).filter((key) => key !== 'open')),
-        purifierCadr: z.number().min(0).max(3000),
+        purifierCadr: z.number().min(0).max(BOUNDS.maxPurifierCadr),
         cookingFuel: z.enum(['lpg', 'induction', 'biomass']),
         kitchenExhaust: z.boolean(),
         heating: z.enum(['none', 'electric', 'brazier']),
@@ -57,8 +83,8 @@ export const profileSchema = z
       .strict(),
     lifestyle: z
       .object({
-        exerciseMinutes: z.number().int().min(0).max(300),
-        errandHours: z.number().min(0).max(12),
+        exerciseMinutes: z.number().int().min(0).max(BOUNDS.maxExerciseMin),
+        errandHours: z.number().min(0).max(BOUNDS.maxErrandHours),
       })
       .strict(),
   })
@@ -73,7 +99,12 @@ export const askBody = z
     location,
     profile: profileSchema,
     language,
-    question: z.string().trim().min(3, 'Ask a slightly longer question').max(500).transform(stripControlChars),
+    question: z
+      .string()
+      .trim()
+      .min(BOUNDS.minQuestion, 'Ask a slightly longer question')
+      .max(BOUNDS.maxQuestion)
+      .transform(stripControlChars),
   })
   .strict();
 
@@ -81,7 +112,7 @@ export const complaintsQuery = z
   .object({
     lat: latitude,
     lon: longitude,
-    radiusKm: z.coerce.number().min(0.5).max(8).default(5),
+    radiusKm: z.coerce.number().min(BOUNDS.minRadiusKm).max(BOUNDS.maxRadiusKm).default(BOUNDS.defaultRadiusKm),
     status: z.enum(STATUSES).optional(),
     category: z.enum(CATEGORY_IDS).optional(),
   })
@@ -95,11 +126,11 @@ export const complaintBody = z
     description: z
       .string()
       .trim()
-      .min(10, 'Describe what you see in at least 10 characters')
-      .max(600)
+      .min(BOUNDS.minDescription, 'Describe what you see in at least 10 characters')
+      .max(BOUNDS.maxDescription)
       .regex(/^[^<>{}]*$/, 'Description contains unsupported characters')
       .transform(stripControlChars),
-    severity: z.number().int().min(1).max(5).optional(),
+    severity: z.number().int().min(1).max(BOUNDS.maxSeverity).optional(),
   })
   .strict();
 
@@ -111,7 +142,7 @@ export const statusBody = z
     note: z
       .string()
       .trim()
-      .max(300)
+      .max(BOUNDS.maxNote)
       .regex(/^[^<>{}]*$/)
       .transform(stripControlChars)
       .default(''),

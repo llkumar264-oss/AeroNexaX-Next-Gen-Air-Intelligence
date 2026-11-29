@@ -27,9 +27,9 @@ const triageReply = JSON.stringify({
 
 before(async () => {
   const config = loadConfig({ RATE_LIMIT_API: '1000', RATE_LIMIT_AI: '1000', RATE_LIMIT_REPORTS: '1000', ADMIN_TOKEN });
-  const fetchJson = async (/** @type {string} */ _service, /** @type {URL} */ url) =>
-    url.hostname.startsWith('geo') ? geocodePayload : openMeteoPayload();
-  const client = { models: { generateContent: async () => ({ text: triageReply }) } };
+  const fetchJson = (/** @type {string} */ _service, /** @type {URL} */ url) =>
+    Promise.resolve(url.hostname.startsWith('geo') ? geocodePayload : openMeteoPayload());
+  const client = { models: { generateContent: () => Promise.resolve({ text: triageReply }) } };
   const assistant = createAssistant({ client, model: 'fake', timeoutMs: 1000, logger });
   const app = createApp({
     config,
