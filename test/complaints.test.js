@@ -100,7 +100,7 @@ describe('summarizeReports', () => {
     assert.deepEqual(stats.byStatus, { open: 2, in_review: 0, resolved: 1 });
     assert.equal(stats.resolvedShare, 33);
     assert.equal(stats.byCategory[0].id, 'garbage_burning');
-    assert.equal(stats.last7Days.at(-1).count, 3);
+    assert.equal(stats.last7Days.at(-1)?.count, 3);
     assert.equal(stats.hotspots[0].confirmations, 5);
     assert.equal(stats.hotspots[0].topCategory, 'garbage_burning');
   });

@@ -1,17 +1,29 @@
+import { $ } from './dom.js';
+
 /** Sharing an air alert, calendar export and lightweight toasts. */
 
+/** @type {ReturnType<typeof setTimeout> | undefined} */
 let toastTimer;
 
-/** Show a temporary status message in the global toast banner. */
+/**
+ * Show a temporary status message in the global toast banner.
+ * @param {string} message
+ * @returns {void}
+ */
 export function toast(message) {
-  const node = document.getElementById('toast');
+  const node = /** @type {HTMLElement | null} */ ($('#toast'));
+  if (!node) return;
   node.textContent = message;
   node.classList.add('is-visible');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => node.classList.remove('is-visible'), 3500);
 }
 
-/** Build a shareable plain-text air quality alert summary. */
+/**
+ * Build a shareable plain-text air quality alert summary.
+ * @param {{ placeName: string, index: { value: number, label: string } | null, air: { pollutants: { pm25: number }, windows?: { best: { start: string, end: string }, worst: { start: string, end: string } } | null } }} input
+ * @returns {string}
+ */
 export function alertText({ placeName, index, air }) {
   const lines = [
     `Air in ${placeName}: ${index ? `${index.value} (${index.label})` : 'unknown'}. PM2.5 ${Math.round(air.pollutants.pm25)} µg/m³.`,
@@ -25,7 +37,12 @@ export function alertText({ placeName, index, air }) {
   return lines.join('\n');
 }
 
-/** Use the native share sheet when available, otherwise copy to the clipboard. */
+/**
+ * Use the native share sheet when available, otherwise copy to the clipboard.
+ * @param {string} title
+ * @param {string} text
+ * @returns {Promise<void>}
+ */
 export async function shareText(title, text) {
   try {
     if (navigator.share) {
@@ -35,11 +52,16 @@ export async function shareText(title, text) {
     await navigator.clipboard.writeText(`${text}\n${location.origin}`);
     toast('Copied. Paste it into WhatsApp or your society group.');
   } catch (error) {
-    if (error.name !== 'AbortError') toast('Sharing is not available in this browser.');
+    if (!(error instanceof Error && error.name === 'AbortError')) toast('Sharing is not available in this browser.');
   }
 }
 
-/** Copy plain text to the clipboard and show a toast confirmation. */
+/**
+ * Copy plain text to the clipboard and show a toast confirmation.
+ * @param {string} text
+ * @param {string} [message]
+ * @returns {Promise<void>}
+ */
 export async function copyText(text, message = 'Copied to clipboard.') {
   try {
     await navigator.clipboard.writeText(text);
@@ -49,14 +71,18 @@ export async function copyText(text, message = 'Copied to clipboard.') {
   }
 }
 
-const icsDate = (epoch) =>
+const icsDate = (/** @type {number} */ epoch) =>
   new Date(epoch)
     .toISOString()
     .replace(/[-:]/g, '')
     .replace(/\.\d{3}/, '');
-const icsEscape = (text) => text.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
+const icsEscape = (/** @type {string} */ text) => text.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n');
 
-/** Download an .ics event so the clean-air window shows up in any calendar app. */
+/**
+ * Download an .ics event so the clean-air window shows up in any calendar app.
+ * @param {{ title: string, description: string, startEpoch: number, endEpoch: number }} event
+ * @returns {void}
+ */
 export function downloadCalendarEvent({ title, description, startEpoch, endEpoch }) {
   const ics = [
     'BEGIN:VCALENDAR',

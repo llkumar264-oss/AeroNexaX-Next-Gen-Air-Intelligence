@@ -12,6 +12,7 @@ export const ERROR_CODES = Object.freeze({
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 });
 
+/** @type {Record<number, string>} */
 const STATUS_TO_CODE = Object.freeze({
   [HTTP_STATUS.badRequest]: ERROR_CODES.BAD_REQUEST,
   [HTTP_STATUS.unauthorized]: ERROR_CODES.UNAUTHORIZED,

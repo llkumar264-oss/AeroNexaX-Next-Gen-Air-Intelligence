@@ -5,7 +5,15 @@ import { askBody, coordinatesQuery, geocodeQuery, planBody } from './schemas.js'
 import { parse } from './validate.js';
 
 /**
- * @param {{ airQuality: object, geocoding: object, assistant: object, aiLimiter: Function, meta: object }} deps
+ * Core air-quality, geocoding, plan, and Q&A routes.
+ * @param {{
+ *   airQuality: { getConditions: (lat: number, lon: number) => Promise<any> },
+ *   geocoding: { search: (q: string) => Promise<any[]> },
+ *   assistant: { explainPlan: (input: any) => Promise<any>, answer: (input: any) => Promise<any> },
+ *   aiLimiter: import('express').RequestHandler,
+ *   meta: { aiEnabled: boolean, moderation: boolean },
+ * }} deps
+ * @returns {import('express').Router}
  */
 export function createApiRouter({ airQuality, geocoding, assistant, aiLimiter, meta }) {
   const router = Router();
@@ -37,7 +45,7 @@ export function createApiRouter({ airQuality, geocoding, assistant, aiLimiter, m
     const { location, profile, language } = parse(planBody, req.body);
     // Pollution data is always fetched server-side, never trusted from the client.
     const conditions = await airQuality.getConditions(location.lat, location.lon);
-    const plan = buildPlan(profile, conditions);
+    const plan = buildPlan(/** @type {import('../types.js').Profile} */ (profile), conditions);
     const narrative = await assistant.explainPlan({ plan, profile, placeName: location.name, language });
     res.set('Cache-Control', 'no-store');
     res.json({ ...plan, narrative });
@@ -46,7 +54,7 @@ export function createApiRouter({ airQuality, geocoding, assistant, aiLimiter, m
   router.post('/ask', aiLimiter, async (req, res) => {
     const { location, profile, language, question } = parse(askBody, req.body);
     const conditions = await airQuality.getConditions(location.lat, location.lon);
-    const plan = buildPlan(profile, conditions);
+    const plan = buildPlan(/** @type {import('../types.js').Profile} */ (profile), conditions);
     const reply = await assistant.answer({ question, plan, profile, placeName: location.name, language });
     res.set('Cache-Control', 'no-store');
     res.json(reply);

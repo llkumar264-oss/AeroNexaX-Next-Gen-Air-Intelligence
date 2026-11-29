@@ -10,15 +10,33 @@ import { cellKey, haversineKm, neighbourCells } from '../domain/complaints.js';
  * COMPLAINTS_STORE=firestore.
  */
 
+/**
+ * @typedef {Object} ComplaintStore
+ * @property {'memory' | 'firestore'} kind
+ * @property {(record: any) => Promise<any>} create
+ * @property {(query: { lat: number, lon: number, radiusKm: number, limit: number }) => Promise<any[]>} findNearby
+ * @property {(id: string) => Promise<any | null>} get
+ * @property {(id: string, voterHash: string) => Promise<{ record: any, added: boolean } | null>} confirm
+ * @property {(id: string, update: { status: string, note: string }) => Promise<any | null>} updateStatus
+ */
+
 const MAX_VOTERS = 500;
 
-/** Remove server-only fields before a record leaves the API. */
+/**
+ * Remove server-only fields before a record leaves the API.
+ * @param {any} record
+ * @returns {any}
+ */
 export function toPublic({ voterHashes: _voters, cell: _cell, ...record }) {
   return record;
 }
 
-const byNewest = (a, b) => b.createdAt.localeCompare(a.createdAt);
+const byNewest = (/** @type {any} */ a, /** @type {any} */ b) => b.createdAt.localeCompare(a.createdAt);
 
+/**
+ * @param {any[]} records
+ * @param {{ lat: number, lon: number, radiusKm: number, limit: number }} query
+ */
 function nearby(records, { lat, lon, radiusKm, limit }) {
   return records
     .map((record) => ({ ...record, distanceKm: Math.round(haversineKm({ lat, lon }, record) * 100) / 100 }))
@@ -27,6 +45,10 @@ function nearby(records, { lat, lon, radiusKm, limit }) {
     .slice(0, limit);
 }
 
+/**
+ * @param {any} record
+ * @param {string} voterHash
+ */
 function withConfirmation(record, voterHash) {
   if (record.voterHashes.includes(voterHash)) return { record, added: false };
   return {
@@ -43,6 +65,7 @@ function withConfirmation(record, voterHash) {
 /**
  * In-memory complaint store for local runs, tests, and single-instance deploys.
  * @param {{ maxRecords?: number }} [options]
+ * @returns {ComplaintStore}
  */
 export function createMemoryComplaintStore({ maxRecords = 5000 } = {}) {
   const records = new Map();
@@ -79,6 +102,7 @@ export function createMemoryComplaintStore({ maxRecords = 5000 } = {}) {
 
 /**
  * @param {{ firestore: import('@google-cloud/firestore').Firestore, collection?: string }} deps
+ * @returns {ComplaintStore}
  */
 export function createFirestoreComplaintStore({ firestore, collection = 'complaints' }) {
   const reports = firestore.collection(collection);
@@ -122,7 +146,11 @@ export function createFirestoreComplaintStore({ firestore, collection = 'complai
   };
 }
 
-/** Pick the store from config. Firestore is imported only when it is used. */
+/**
+ * Pick the store from config. Firestore is imported only when it is used.
+ * @param {{ backend: string, projectId?: string, databaseId?: string, collection?: string }} options
+ * @returns {Promise<ComplaintStore>}
+ */
 export async function createComplaintStore({ backend, projectId, databaseId, collection }) {
   if (backend !== 'firestore') return createMemoryComplaintStore();
   const { Firestore } = await import('@google-cloud/firestore');

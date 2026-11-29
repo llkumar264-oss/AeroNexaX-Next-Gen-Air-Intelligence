@@ -34,32 +34,34 @@ const VERDICTS = Object.freeze([
 
 /**
  * @param {object} input
- * @param {{ time: string, epoch: number, pm25: number }[]} input.hourly
- * @param {keyof ACTIVITIES} input.activity
+ * @param {{ time: string, epoch: number, pm25: number | null }[]} input.hourly
+ * @param {keyof typeof ACTIVITIES} input.activity
  * @param {number} input.durationMin
  * @param {number} [input.now]
  */
 export function planActivity({ hourly, activity, durationMin, now = Date.now() }) {
   const spec = ACTIVITIES[activity];
-  if (!spec) throw new RangeError(`Unknown activity: ${activity}`);
+  if (!spec) throw new RangeError(`Unknown activity: ${String(activity)}`);
 
   const windowHours = Math.max(1, Math.ceil(durationMin / 60));
   const windows = findAirWindows(hourly, { now, windowHours });
   if (!windows) return null;
 
   const [current] = upcomingHours(hourly, { now });
-  const rate = BREATHING_RATE[spec.effort];
+  const rate = BREATHING_RATE[/** @type {keyof typeof BREATHING_RATE} */ (spec.effort)];
   const hours = durationMin / 60;
-  const doseAt = (pm25) => round(pm25 * rate * hours);
+  const doseAt = (/** @type {number} */ pm25) => round(pm25 * rate * hours);
 
-  const level = pm25Level(windows.best.meanPm25, STANDARDS.US);
+  const level = pm25Level(windows.best.meanPm25, STANDARDS.US) ?? 0;
   const verdict = VERDICTS[level];
 
   const suitability = upcomingHours(hourly, { now }).map((point) => ({
     time: point.time.slice(11, 16),
-    pm25: round(point.pm25),
-    level: pm25Level(point.pm25, STANDARDS.US),
+    pm25: round(/** @type {number} */ (point.pm25)),
+    level: pm25Level(/** @type {number} */ (point.pm25), STANDARDS.US),
   }));
+
+  const currentPm25 = /** @type {number} */ (current.pm25);
 
   return {
     activity: { id: activity, ...spec },
@@ -69,11 +71,11 @@ export function planActivity({ hourly, activity, durationMin, now = Date.now() }
     verdict: { ...verdict, level },
     dose: {
       bestUg: doseAt(windows.best.meanPm25),
-      nowUg: doseAt(current.pm25),
+      nowUg: doseAt(currentPm25),
       worstUg: doseAt(windows.worst.meanPm25),
       bestWithMaskUg: spec.maskFriendly ? doseAt(windows.best.meanPm25 * N95_REAL_WORLD_FACTOR) : null,
     },
-    savingVsNowPct: current.pm25 > 0 ? round((1 - windows.best.meanPm25 / current.pm25) * 100) : 0,
+    savingVsNowPct: currentPm25 > 0 ? round((1 - windows.best.meanPm25 / currentPm25) * 100) : 0,
     suitability,
   };
 }

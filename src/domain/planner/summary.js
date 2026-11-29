@@ -23,7 +23,7 @@ export const isSensitiveHousehold = ({ household }) =>
 
 /**
  * Summarise the air context the planner needs.
- * @param {{ pollutants: Record<string, number>, windows: any }} conditions
+ * @param {{ pollutants: Record<string, number | null | undefined>, windows: any }} conditions
  * @returns {any}
  */
 export function summarizeAir({ pollutants, windows }) {

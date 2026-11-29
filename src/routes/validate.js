@@ -21,11 +21,13 @@ export function parse(schema, input) {
   return result.data;
 }
 
-const digest = (value) => createHash('sha256').update(value).digest();
+const digest = (/** @type {string} */ value) => createHash('sha256').update(value).digest();
 
 /**
  * Bearer-token guard for moderator actions. Compares digests in constant time.
  * Moderation is turned off entirely when no token is configured.
+ * @param {string} adminToken
+ * @returns {import('express').RequestHandler}
  */
 export function requireAdmin(adminToken) {
   return (req, _res, next) => {

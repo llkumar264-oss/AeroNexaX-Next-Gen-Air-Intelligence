@@ -119,13 +119,13 @@ export const POLLUTANTS = Object.freeze({
 
 /**
  * Linear interpolation of a concentration onto an index scale.
- * @param {number} concentration µg/m³
+ * @param {number | null | undefined} concentration µg/m³
  * @param {number[][]} table breakpoint rows
  * @returns {number|null} rounded sub-index, or null for missing/invalid data
  */
 export function subIndex(concentration, table) {
-  if (!Number.isFinite(concentration) || concentration < 0) return null;
-  const row = table.find(([, high]) => concentration <= high) ?? table.at(-1);
+  if (typeof concentration !== 'number' || !Number.isFinite(concentration) || concentration < 0) return null;
+  const row = table.find(([, high]) => concentration <= high) ?? /** @type {number[]} */ (table.at(-1));
   const [cLow, cHigh, iLow, iHigh] = row;
   const clamped = Math.min(concentration, cHigh);
   return Math.round(((iHigh - iLow) / (cHigh - cLow)) * (clamped - cLow) + iLow);
@@ -137,7 +137,7 @@ export function subIndex(concentration, table) {
  * @returns {{ level: number, label: string }}
  */
 export function categorize(value, standard) {
-  const scale = CATEGORIES[standard];
+  const scale = /** @type {Record<string, Array<[number, string]>>} */ (/** @type {unknown} */ (CATEGORIES))[standard];
   if (!scale) throw new RangeError(`Unknown AQI standard: ${standard}`);
   const level = scale.findIndex(([upper]) => value <= upper);
   return { level, label: scale[level][1] };
@@ -150,9 +150,10 @@ export function categorize(value, standard) {
  * @returns {{ standard: string, value: number, dominant: string, level: number, label: string } | null}
  */
 export function computeIndex(concentrations, standard) {
-  const tables = BREAKPOINTS[standard];
+  const tables = /** @type {Record<string, Record<string, number[][]>>} */ (BREAKPOINTS)[standard];
   if (!tables) throw new RangeError(`Unknown AQI standard: ${standard}`);
 
+  /** @type {{ value: number, dominant: string } | null} */
   let worst = null;
   for (const [pollutant, table] of Object.entries(tables)) {
     const value = subIndex(concentrations?.[pollutant], table);
@@ -164,9 +165,15 @@ export function computeIndex(concentrations, standard) {
   return { standard, ...worst, ...categorize(worst.value, standard) };
 }
 
-/** Index for a PM2.5 reading alone — used for per-hour forecast colouring. */
+/**
+ * Index for a PM2.5 reading alone — used for per-hour forecast colouring.
+ * @param {number | null | undefined} pm25
+ * @param {string} standard
+ * @returns {number | null}
+ */
 export function pm25Level(pm25, standard) {
-  const value = subIndex(pm25, BREAKPOINTS[standard].pm25);
+  const tables = /** @type {Record<string, Record<string, number[][]>>} */ (BREAKPOINTS)[standard];
+  const value = subIndex(pm25, tables.pm25);
   return value === null ? null : categorize(value, standard).level;
 }
 

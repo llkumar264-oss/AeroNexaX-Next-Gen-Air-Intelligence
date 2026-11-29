@@ -10,6 +10,7 @@ const nineAm = FIXTURE_START_EPOCH + 9 * 3_600_000;
 describe('findAirWindows', () => {
   it('finds the afternoon dip and the night peak', () => {
     const windows = findAirWindows(hourly, { now: nineAm });
+    assert.ok(windows);
     assert.equal(windows.best.start, '13:00');
     assert.equal(windows.best.end, '15:00');
     assert.equal(windows.worst.start, '01:00');
@@ -25,7 +26,9 @@ describe('findAirWindows', () => {
   });
 
   it('skips missing readings', () => {
-    const gappy = hourly.map((point, index) => (index % 2 ? { ...point, pm25: null } : point));
+    const gappy = hourly.map((/** @type {any} */ point, /** @type {number} */ index) =>
+      index % 2 ? { ...point, pm25: null } : point,
+    );
     assert.ok(upcomingHours(gappy, { now: FIXTURE_START_EPOCH }).every((point) => Number.isFinite(point.pm25)));
   });
 });

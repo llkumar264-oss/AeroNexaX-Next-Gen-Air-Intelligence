@@ -6,7 +6,18 @@ import { parse, requireAdmin } from './validate.js';
 
 /**
  * Community pollution-report endpoints.
- * @param {{ complaints: object, airQuality: object, reportLimiter: Function, adminToken: string }} deps
+ * @param {{
+ *   complaints: {
+ *     list: (query: any) => Promise<any>,
+ *     submit: (input: any) => Promise<any>,
+ *     confirm: (id: string, ip: string) => Promise<any>,
+ *     setStatus: (id: string, status: string, note: string) => Promise<any>,
+ *   },
+ *   airQuality: { getConditions: (lat: number, lon: number) => Promise<any> },
+ *   reportLimiter: import('express').RequestHandler,
+ *   adminToken: string,
+ * }} deps
+ * @returns {import('express').Router}
  */
 export function createComplaintsRouter({ complaints, airQuality, reportLimiter, adminToken }) {
   const router = Router();

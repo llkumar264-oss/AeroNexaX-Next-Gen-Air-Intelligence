@@ -17,6 +17,11 @@ export class TtlCache {
     this.now = now;
   }
 
+  /**
+   * Read an entry if present and unexpired, refreshing its LRU position.
+   * @param {string} key
+   * @returns {any}
+   */
   get(key) {
     const entry = this.#entries.get(key);
     if (!entry) return undefined;
@@ -29,6 +34,12 @@ export class TtlCache {
     return entry.value;
   }
 
+  /**
+   * Store a value with the configured TTL and evict the oldest entry if over capacity.
+   * @param {string} key
+   * @param {any} value
+   * @returns {void}
+   */
   set(key, value) {
     this.#entries.delete(key);
     this.#entries.set(key, { value, expiresAt: this.now() + this.ttlMs });

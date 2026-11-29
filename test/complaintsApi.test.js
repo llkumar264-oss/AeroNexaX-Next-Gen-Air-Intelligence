@@ -12,7 +12,9 @@ import { FIXTURE_START_EPOCH, geocodePayload, openMeteoPayload } from './helpers
 
 const logger = createLogger({ level: 'silent' });
 const ADMIN_TOKEN = 'moderator-secret-token';
+/** @type {import('node:http').Server} */
 let server;
+/** @type {string} */
 let baseUrl;
 
 const triageReply = JSON.stringify({
@@ -25,7 +27,8 @@ const triageReply = JSON.stringify({
 
 before(async () => {
   const config = loadConfig({ RATE_LIMIT_API: '1000', RATE_LIMIT_AI: '1000', RATE_LIMIT_REPORTS: '1000', ADMIN_TOKEN });
-  const fetchJson = async (_service, url) => (url.hostname.startsWith('geo') ? geocodePayload : openMeteoPayload());
+  const fetchJson = async (/** @type {string} */ _service, /** @type {URL} */ url) =>
+    url.hostname.startsWith('geo') ? geocodePayload : openMeteoPayload();
   const client = { models: { generateContent: async () => ({ text: triageReply }) } };
   const assistant = createAssistant({ client, model: 'fake', timeoutMs: 1000, logger });
   const app = createApp({
@@ -42,16 +45,21 @@ before(async () => {
   });
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
-  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const addr = /** @type {import('node:net').AddressInfo} */ (server.address());
+  baseUrl = `http://127.0.0.1:${addr.port}`;
 });
 
 after(() => server.close());
 
+/**
+ * @param {string} path
+ * @param {{ method?: string, body?: unknown, headers?: Record<string, string> }} [options]
+ */
 const call = (path, { method = 'GET', body, headers = {} } = {}) =>
   fetch(`${baseUrl}${path}`, {
     method,
     headers: { 'content-type': 'application/json', ...headers },
-    body: body && JSON.stringify(body),
+    body: body ? JSON.stringify(body) : undefined,
   });
 
 const location = { lat: 28.6139, lon: 77.209, name: 'Connaught Place' };
@@ -63,6 +71,7 @@ const newReport = {
 };
 
 describe('community reports API', () => {
+  /** @type {string} */
   let reportId;
 
   it('triages a new report with Gemini and stores it at ~100 m precision', async () => {
@@ -111,7 +120,7 @@ describe('community reports API', () => {
       body: { ...newReport, category: 'aliens', description: '<b>hi</b>' },
     });
     assert.equal(response.status, 400);
-    const fields = (await response.json()).error.details.map((d) => d.field);
+    const fields = (await response.json()).error.details.map((/** @type {any} */ d) => d.field);
     assert.ok(fields.includes('category') && fields.includes('description'));
   });
 

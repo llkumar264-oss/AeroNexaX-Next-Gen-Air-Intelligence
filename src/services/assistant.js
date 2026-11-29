@@ -83,7 +83,10 @@ const planNarrativeSchema = z.object({
   caution: z.string().max(500),
 });
 
-/** Compact, number-only facts passed to the model. No raw user free text. */
+/**
+ * Compact, number-only facts passed to the model. No raw user free text.
+ * @param {{ plan: any, profile: import('../types.js').Profile, placeName: string, language: string }} input
+ */
 export function buildContext({ plan, profile, placeName, language }) {
   const { air } = plan;
   const members = Object.entries(profile.household)
@@ -91,7 +94,7 @@ export function buildContext({ plan, profile, placeName, language }) {
     .map(([key]) => key);
 
   return {
-    language: LANGUAGES[language] ?? LANGUAGES.en,
+    language: LANGUAGES[/** @type {keyof typeof LANGUAGES} */ (language)] ?? LANGUAGES.en,
     place: placeName,
     air: {
       pm25NowUgM3: air.pm25Now,
@@ -104,7 +107,7 @@ export function buildContext({ plan, profile, placeName, language }) {
     household: {
       people: profile.household.size,
       sensitiveMembers: members,
-      commute: `${COMMUTE_MODES[profile.commute.mode].label}, ${profile.commute.distanceKm} km each way, ${profile.commute.daysPerWeek} days/week`,
+      commute: `${COMMUTE_MODES[/** @type {keyof typeof COMMUTE_MODES} */ (profile.commute.mode)].label}, ${profile.commute.distanceKm} km each way, ${profile.commute.daysPerWeek} days/week`,
       outdoorExerciseMinutes: profile.lifestyle.exerciseMinutes,
     },
     exposure: {
@@ -114,11 +117,20 @@ export function buildContext({ plan, profile, placeName, language }) {
       exposureReductionPct: plan.totals.exposureReductionPct,
       co2AvoidedKgPerWeek: plan.totals.co2KgPerWeek,
     },
-    actions: plan.actions.slice(0, 8).map(({ id, title, impact }) => ({ id, title, impact })),
+    actions: plan.actions
+      .slice(0, 8)
+      .map((/** @type {{ id: string, title: string, impact: unknown }} */ { id, title, impact }) => ({
+        id,
+        title,
+        impact,
+      })),
   };
 }
 
-/** Rule-based narrative used when Gemini is not configured or fails. */
+/**
+ * Rule-based narrative used when Gemini is not configured or fails.
+ * @param {any} plan
+ */
 export function fallbackNarrative(plan) {
   const { air, totals, baseline, improved } = plan;
   const label = air.naqi?.label ?? air.us?.label ?? 'Unknown';
@@ -135,9 +147,13 @@ export function fallbackNarrative(plan) {
   };
 }
 
-const hashKey = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const hashKey = (/** @type {unknown[]} */ ...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
-/** Strip control and markup characters so user text cannot close or open prompt delimiters. */
+/**
+ * Strip control and markup characters so user text cannot close or open prompt delimiters.
+ * @param {string} question
+ * @returns {string}
+ */
 export const sanitizeQuestion = (question) =>
   question
     .replace(/\p{Cc}/gu, ' ')
@@ -146,12 +162,24 @@ export const sanitizeQuestion = (question) =>
     .trim();
 
 /**
- * @param {{ client: { models: { generateContent: Function } } | null, model: string, timeoutMs: number, logger: object }} deps
+ * @param {{
+ *   client: { models: { generateContent: (args: any) => Promise<{ text?: string }> } } | null,
+ *   model: string,
+ *   timeoutMs: number,
+ *   logger: import('../types.js').Logger,
+ *   cacheTtlMs?: number,
+ * }} deps
  */
 export function createAssistant({ client, model, timeoutMs, logger, cacheTtlMs = 10 * 60_000 }) {
   const cache = new TtlCache({ ttlMs: cacheTtlMs, maxEntries: 500 });
 
+  /**
+   * @param {string} contents
+   * @param {Record<string, unknown>} config
+   * @returns {Promise<string>}
+   */
   async function generate(contents, config) {
+    if (!client) throw new Error('Gemini client is not configured');
     const response = await client.models.generateContent({
       model,
       contents,
@@ -160,6 +188,7 @@ export function createAssistant({ client, model, timeoutMs, logger, cacheTtlMs =
     return response.text ?? '';
   }
 
+  /** @param {{ plan: any, profile: import('../types.js').Profile, placeName: string, language: string }} input */
   async function explainPlan(input) {
     const fallback = fallbackNarrative(input.plan);
     if (!client) return fallback;
@@ -180,11 +209,12 @@ export function createAssistant({ client, model, timeoutMs, logger, cacheTtlMs =
         return { ...planNarrativeSchema.parse(JSON.parse(text)), source: 'gemini' };
       });
     } catch (error) {
-      logger.warn('ai.plan.fallback', { reason: error.name });
+      logger.warn('ai.plan.fallback', { reason: error instanceof Error ? error.name : 'Error' });
       return fallback;
     }
   }
 
+  /** @param {{ question: string, plan: any, profile: import('../types.js').Profile, placeName: string, language: string }} input */
   async function answer({ question, ...input }) {
     if (!client) {
       return {
@@ -205,7 +235,7 @@ export function createAssistant({ client, model, timeoutMs, logger, cacheTtlMs =
         return { answer: text.trim(), source: 'gemini' };
       });
     } catch (error) {
-      logger.warn('ai.ask.failed', { reason: error.name });
+      logger.warn('ai.ask.failed', { reason: error instanceof Error ? error.name : 'Error' });
       return { answer: 'I could not reach the AI service just now. Please try again in a moment.', source: 'error' };
     }
   }
@@ -213,11 +243,12 @@ export function createAssistant({ client, model, timeoutMs, logger, cacheTtlMs =
   /**
    * Classify a community report and draft a complaint letter. `fallback` is
    * the rule-based triage, returned unchanged if the AI is unavailable.
+   * @param {{ report: any, air: { pm25?: number | null, airLabel?: string | null }, date: string, language: string, fallback: any }} input
    */
   async function triageComplaint({ report, air, date, language, fallback }) {
     if (!client) return fallback;
     const context = {
-      language: LANGUAGES[language] ?? LANGUAGES.en,
+      language: LANGUAGES[/** @type {keyof typeof LANGUAGES} */ (language)] ?? LANGUAGES.en,
       place: report.placeName,
       date,
       air: { pm25UgM3: air.pm25 ?? null, rating: air.airLabel ?? null },
@@ -238,7 +269,7 @@ export function createAssistant({ client, model, timeoutMs, logger, cacheTtlMs =
       );
       return { ...triageSchema.parse(JSON.parse(text)), triageSource: 'gemini' };
     } catch (error) {
-      logger.warn('ai.triage.fallback', { reason: error.name });
+      logger.warn('ai.triage.fallback', { reason: error instanceof Error ? error.name : 'Error' });
       return fallback;
     }
   }
@@ -249,6 +280,7 @@ export function createAssistant({ client, model, timeoutMs, logger, cacheTtlMs =
 /**
  * Build the Gemini client from config: Vertex AI on Cloud Run (no key, uses
  * the service account), or a Gemini API key. Returns null when neither is set.
+ * @param {import('../types.js').Config['gemini']} geminiConfig
  */
 export async function createGeminiClient(geminiConfig) {
   const { apiKey, useVertex, project, location } = geminiConfig;

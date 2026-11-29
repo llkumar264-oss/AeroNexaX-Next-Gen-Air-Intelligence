@@ -61,9 +61,14 @@ export const CATEGORY_IDS = Object.freeze(Object.keys(COMPLAINT_CATEGORIES));
 export const STATUSES = Object.freeze(['open', 'in_review', 'resolved']);
 
 const EARTH_RADIUS_KM = 6371;
-const toRad = (deg) => (deg * Math.PI) / 180;
+const toRad = (/** @type {number} */ deg) => (deg * Math.PI) / 180;
 
-/** Great-circle distance in km. */
+/**
+ * Great-circle distance in km.
+ * @param {{ lat: number, lon: number }} a
+ * @param {{ lat: number, lon: number }} b
+ * @returns {number}
+ */
 export function haversineKm(a, b) {
   const dLat = toRad(b.lat - a.lat);
   const dLon = toRad(b.lon - a.lon);
@@ -71,7 +76,12 @@ export function haversineKm(a, b) {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
-/** Initial bearing from a to b in degrees (0 = north), used by the radar view. */
+/**
+ * Initial bearing from a to b in degrees (0 = north), used by the radar view.
+ * @param {{ lat: number, lon: number }} a
+ * @param {{ lat: number, lon: number }} b
+ * @returns {number}
+ */
 export function bearingDeg(a, b) {
   const y = Math.sin(toRad(b.lon - a.lon)) * Math.cos(toRad(b.lat));
   const x =
@@ -82,9 +92,19 @@ export function bearingDeg(a, b) {
 
 /** Grid cell (~11 km) used to index reports for nearby queries. */
 export const CELL_SIZE_DEG = 0.1;
+/**
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {string}
+ */
 export const cellKey = (lat, lon) => `${Math.floor(lat / CELL_SIZE_DEG)}:${Math.floor(lon / CELL_SIZE_DEG)}`;
 
-/** The cell and its eight neighbours: enough to cover any radius up to ~9 km. */
+/**
+ * The cell and its eight neighbours: enough to cover any radius up to ~9 km.
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {string[]}
+ */
 export function neighbourCells(lat, lon) {
   const row = Math.floor(lat / CELL_SIZE_DEG);
   const col = Math.floor(lon / CELL_SIZE_DEG);
@@ -102,7 +122,11 @@ export function neighbourCells(lat, lon) {
  */
 export const roundCoordinate = (value) => round(value, 3);
 
-/** Guess a category from free text when the reporter chose "other". */
+/**
+ * Guess a category from free text when the reporter chose "other".
+ * @param {string} description
+ * @returns {string}
+ */
 export function guessCategory(description) {
   const text = description.toLowerCase();
   let best = { id: 'other', hits: 0 };
@@ -116,9 +140,10 @@ export function guessCategory(description) {
 /**
  * Formal complaint letter the reporter can send to the authority.
  * @param {{ category: string, description: string, placeName: string, date: string, airLabel?: string }} input
+ * @returns {string}
  */
 export function draftLetter({ category, description, placeName, date, airLabel }) {
-  const { label, authority } = COMPLAINT_CATEGORIES[category];
+  const { label, authority } = COMPLAINT_CATEGORIES[/** @type {keyof typeof COMPLAINT_CATEGORIES} */ (category)];
   const air = airLabel
     ? ` Air quality in the area is currently rated “${airLabel}”, which makes this source especially harmful.`
     : '';
@@ -146,7 +171,7 @@ export function draftLetter({ category, description, placeName, date, airLabel }
  */
 export function triageByRules(report, { level = 0, airLabel, date }) {
   const category = report.category === 'other' ? guessCategory(report.description) : report.category;
-  const meta = COMPLAINT_CATEGORIES[category];
+  const meta = COMPLAINT_CATEGORIES[/** @type {keyof typeof COMPLAINT_CATEGORIES} */ (category)];
   // Any extra source hurts most when the air is already unhealthy.
   const airBoost = level >= 4 ? 1 : 0;
   const base = report.userSeverity ? Math.round((meta.baseSeverity + report.userSeverity) / 2) : meta.baseSeverity;
@@ -162,7 +187,13 @@ export function triageByRules(report, { level = 0, airLabel, date }) {
   };
 }
 
-/** A report of the same kind, close by and recent, counts as a confirmation, not a new report. */
+/**
+ * A report of the same kind, close by and recent, counts as a confirmation, not a new report.
+ * @param {any[]} reports
+ * @param {{ category: string, lat: number, lon: number }} candidate
+ * @param {{ radiusKm?: number, windowMs?: number, now?: number }} [options]
+ * @returns {any | null}
+ */
 export function findDuplicate(reports, candidate, { radiusKm = 0.3, windowMs = 6 * 3_600_000, now = Date.now() } = {}) {
   return (
     reports.find(
@@ -175,11 +206,11 @@ export function findDuplicate(reports, candidate, { radiusKm = 0.3, windowMs = 6
   );
 }
 
-const dayKey = (epoch) => new Date(epoch).toISOString().slice(0, 10);
+const dayKey = (/** @type {number} */ epoch) => new Date(epoch).toISOString().slice(0, 10);
 
 /**
  * Dashboard statistics for the reports around a point.
- * @param {object[]} reports public report records
+ * @param {any[]} reports public report records
  * @param {{ now?: number }} [options]
  */
 export function summarizeReports(reports, { now = Date.now() } = {}) {
@@ -228,7 +259,11 @@ export function summarizeReports(reports, { now = Date.now() } = {}) {
     resolvedShare,
     confirmations: reports.reduce((sum, report) => sum + report.confirmations, 0),
     byCategory: [...byCategory.entries()]
-      .map(([id, count]) => ({ id, label: COMPLAINT_CATEGORIES[id].label, count }))
+      .map(([id, count]) => ({
+        id,
+        label: COMPLAINT_CATEGORIES[/** @type {keyof typeof COMPLAINT_CATEGORIES} */ (id)].label,
+        count,
+      }))
       .sort((a, b) => b.count - a.count),
     last7Days,
     hotspots,

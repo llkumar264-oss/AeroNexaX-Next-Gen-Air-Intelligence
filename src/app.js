@@ -39,7 +39,10 @@ const securityHeaders = helmet({
   referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
 });
 
-/** Geolocation is used on purpose. Everything else is switched off. */
+/**
+ * Geolocation is used on purpose. Everything else is switched off.
+ * @type {import('express').RequestHandler}
+ */
 const permissionsPolicy = (_req, res, next) => {
   res.set(
     'Permissions-Policy',
@@ -60,6 +63,7 @@ const permissionsPolicy = (_req, res, next) => {
   next();
 };
 
+/** @param {{ windowMs: number, limit: number }} options */
 function limiter({ windowMs, limit }) {
   return rateLimit({
     windowMs,
@@ -70,6 +74,7 @@ function limiter({ windowMs, limit }) {
   });
 }
 
+/** @type {import('express').RequestHandler} */
 const requireJsonContentType = (req, _res, next) => {
   const hasBody = Number(req.headers['content-length'] ?? 0) > 0 || Boolean(req.headers['transfer-encoding']);
   if ((req.method === 'POST' || req.method === 'PATCH') && (hasBody || req.headers['content-type'] !== undefined)) {
@@ -83,7 +88,15 @@ const requireJsonContentType = (req, _res, next) => {
 /**
  * Build the Express app. Every dependency is injected, so tests can run the
  * real HTTP stack against fake upstream services.
- * @param {{ config: object, logger: object, airQuality: object, geocoding: object, assistant: object, complaints: object }} deps
+ * @param {{
+ *   config: import('./types.js').Config,
+ *   logger: import('./types.js').Logger,
+ *   airQuality: { getConditions: (lat: number, lon: number) => Promise<any> },
+ *   geocoding: { search: (q: string) => Promise<any[]> },
+ *   assistant: { enabled: boolean, explainPlan: (input: any) => Promise<any>, answer: (input: any) => Promise<any>, triageComplaint: (input: any) => Promise<any> },
+ *   complaints: { list: (q: any) => Promise<any>, submit: (i: any) => Promise<any>, confirm: (id: string, ip: string) => Promise<any>, setStatus: (id: string, s: string, n: string) => Promise<any> },
+ * }} deps
+ * @returns {import('express').Application}
  */
 export function createApp({ config, logger, airQuality, geocoding, assistant, complaints }) {
   const app = express();
@@ -114,7 +127,10 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
     createComplaintsRouter({ complaints, airQuality, reportLimiter, adminToken: config.complaints.adminToken }),
   );
   app.use('/api', createApiRouter({ airQuality, geocoding, assistant, aiLimiter, meta }));
-  app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
+  app.use(
+    '/api',
+    /** @type {import('express').RequestHandler} */ ((_req, _res, next) => next(new HttpError(404, 'Not found.'))),
+  );
 
   // Shared pure modules, so the browser runs exactly the server's maths.
   app.use('/shared', express.static(domainDir, { maxAge: '1h', index: false }));
@@ -133,6 +149,7 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
     const isBadJson = error.type === 'entity.parse.failed' || error.type === 'entity.too.large';
     const status = isBadJson ? 400 : (error.status ?? 500);
     let message = 'Something went wrong on our side.';
+    /** @type {string} */
     let code = ERROR_CODES.INTERNAL_ERROR;
     if (isBadJson) {
       message = 'The request body could not be read.';
@@ -143,7 +160,7 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
     }
 
     if (status >= 500) {
-      logger.error('request.failed', { path: req.path, status, error: error.message, cause: error.cause?.message });
+      logger.error?.('request.failed', { path: req.path, status, error: error.message, cause: error.cause?.message });
     }
     res.status(status).json({ error: { code, message, details: error.details } });
   });

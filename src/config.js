@@ -38,14 +38,21 @@ const configSchema = z.object({
 });
 
 /**
- * Runtime configuration, read once from the environment.
- * Secrets stay on the server and are never sent to the browser.
+ * Parse an integer environment variable with a fallback.
+ * @param {string | undefined} value
+ * @param {number} fallback
+ * @returns {number}
  */
 const toInt = (value, fallback) => {
   const parsed = Number.parseInt(value ?? '', 10);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
 
+/**
+ * Load runtime configuration from environment variables.
+ * @param {Record<string, string | undefined>} [env]
+ * @returns {import('./types.js').Config}
+ */
 export function loadConfig(env = process.env) {
   const store = env.COMPLAINTS_STORE === 'firestore' ? 'firestore' : 'memory';
   const rawSalt = env.COMPLAINT_SALT ?? '';
@@ -92,6 +99,10 @@ export function loadConfig(env = process.env) {
 /**
  * Validate loaded configuration with Zod and enforce production secret rules.
  * Returns a frozen config (with moderation disabled if ADMIN_TOKEN is too short).
+ * @param {import('./types.js').Config} config
+ * @param {import('./types.js').Logger} [logger]
+ * @returns {import('./types.js').Config}
+ * @throws {Error}
  */
 export function validateConfig(config, logger = console) {
   const parsed = configSchema.parse(config);

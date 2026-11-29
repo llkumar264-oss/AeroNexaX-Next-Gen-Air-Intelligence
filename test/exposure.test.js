@@ -38,7 +38,7 @@ describe('indoorConcentration', () => {
 
 describe('dailyIndoorAverage', () => {
   it('weights sources by their active hours', () => {
-    const home = { outdoor: 0, volumeM3, ventilation: 'average', cadr: 0 };
+    const home = { outdoor: 0, volumeM3, ventilation: /** @type {const} */ ('average'), cadr: 0 };
     const allDay = dailyIndoorAverage({ ...home, sources: [{ emission: 24_000, hours: 24 }] });
     const oneHour = dailyIndoorAverage({ ...home, sources: [{ emission: 24_000, hours: 1 }] });
     assert.ok(Math.abs(allDay / oneHour - 24) < 1e-9);

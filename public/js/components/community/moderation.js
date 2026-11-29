@@ -43,7 +43,11 @@ export function moderatorForm(item, onUpdate) {
       'select',
       { class: 'select-sm', 'aria-label': 'New status' },
       STATUSES.map((status) =>
-        el('option', { value: status, selected: status === item.status }, STATUS_LABELS[status]),
+        el(
+          'option',
+          { value: status, selected: status === item.status },
+          STATUS_LABELS[/** @type {keyof typeof STATUS_LABELS} */ (status)],
+        ),
       ),
     )
   );

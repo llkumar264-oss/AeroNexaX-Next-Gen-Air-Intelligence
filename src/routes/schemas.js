@@ -3,7 +3,7 @@ import { COMMUTE_MODES, VENTILATION } from '../domain/exposure.js';
 import { LANGUAGES } from '../services/assistant.js';
 import { CATEGORY_IDS, STATUSES } from '../domain/complaints.js';
 
-const stripControlChars = (value) => value.replace(/\p{Cc}/gu, ' ').trim();
+const stripControlChars = (/** @type {string} */ value) => value.replace(/\p{Cc}/gu, ' ').trim();
 
 const latitude = z.coerce.number().min(-90).max(90);
 const longitude = z.coerce.number().min(-180).max(180);

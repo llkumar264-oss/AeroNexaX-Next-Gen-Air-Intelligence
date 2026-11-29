@@ -7,17 +7,27 @@ const MAX_LIST = 100;
 /**
  * Community-report workflow: triage (AI with rule fallback), duplicate
  * merging, one confirmation per person, and moderation.
- * @param {{ store: object, assistant: object, salt: string, now?: () => number }} deps
+ * @param {{
+ *   store: import('./complaintStore.js').ComplaintStore,
+ *   assistant: { triageComplaint: (input: any) => Promise<any> },
+ *   salt: string,
+ *   now?: () => number,
+ * }} deps
  */
 export function createComplaintService({ store, assistant, salt, now = Date.now }) {
   // Only a salted hash of the IP is kept, to stop the same person confirming twice.
-  const voterHash = (ip) => createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 32);
+  const voterHash = (/** @type {string} */ ip) =>
+    createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 32);
 
   return {
+    /** @param {{ lat: number, lon: number, radiusKm: number, status?: string, category?: string }} query */
     async list({ lat, lon, radiusKm, status, category }) {
       const records = await store.findNearby({ lat, lon, radiusKm, limit: 1000 });
       const items = records
-        .filter((record) => (!status || record.status === status) && (!category || record.category === category))
+        .filter(
+          (/** @type {any} */ record) =>
+            (!status || record.status === status) && (!category || record.category === category),
+        )
         .slice(0, MAX_LIST)
         .map(toPublic);
       return { items, stats: summarizeReports(records, { now: now() }) };
@@ -37,8 +47,9 @@ export function createComplaintService({ store, assistant, salt, now = Date.now 
       const nearby = await store.findNearby({ ...point, radiusKm: 1, limit: 200 });
       const duplicate = findDuplicate(nearby, { ...point, category: rules.category }, { now: now() });
       if (duplicate) {
-        const { record, added } = await store.confirm(duplicate.id, voterHash(ip));
-        return { outcome: added ? 'confirmed' : 'already-confirmed', item: toPublic(record) };
+        const confirmed = await store.confirm(duplicate.id, voterHash(ip));
+        if (confirmed)
+          return { outcome: confirmed.added ? 'confirmed' : 'already-confirmed', item: toPublic(confirmed.record) };
       }
 
       const triage = await assistant.triageComplaint({ report, air, date, language, fallback: rules });
@@ -61,11 +72,20 @@ export function createComplaintService({ store, assistant, salt, now = Date.now 
       return { outcome: 'created', item: toPublic(record) };
     },
 
+    /**
+     * @param {string} id
+     * @param {string} ip
+     */
     async confirm(id, ip) {
       const result = await store.confirm(id, voterHash(ip));
       return result && { added: result.added, item: toPublic(result.record) };
     },
 
+    /**
+     * @param {string} id
+     * @param {string} status
+     * @param {string} note
+     */
     async setStatus(id, status, note) {
       const record = await store.updateStatus(id, { status, note });
       return record && toPublic(record);

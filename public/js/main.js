@@ -40,7 +40,7 @@ const saved = createSavedPlaces({
 
 const controller = createController({ planView, lab, activity, profileForm, community, saved });
 
-for (const radio of /** @type {NodeListOf<HTMLInputElement>} */ ($$('input[name="standard"]'))) {
+for (const radio of /** @type {HTMLInputElement[]} */ ($$('input[name="standard"]'))) {
   radio.checked = radio.value === store.get().standard;
   radio.addEventListener('change', () => {
     const standard = /** @type {'naqi' | 'us'} */ (radio.value);

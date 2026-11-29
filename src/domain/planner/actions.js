@@ -138,7 +138,9 @@ export const ACTIONS = [
       ['car', 'two_wheeler'].includes(profile.commute.mode) && weeklyCommuteKm(profile.commute) > 0,
     apply: (/** @type {any} */ s) => ({ ...s, commute: { ...s.commute, mode: 'metro' } }),
     co2: (/** @type {any} */ { commute }) =>
-      weeklyCommuteKm(commute) * (COMMUTE_MODES[commute.mode].co2KgPerKm - COMMUTE_MODES.metro.co2KgPerKm),
+      weeklyCommuteKm(commute) *
+      (COMMUTE_MODES[/** @type {keyof typeof COMMUTE_MODES} */ (commute.mode)].co2KgPerKm -
+        COMMUTE_MODES.metro.co2KgPerKm),
   },
   {
     id: 'carpool',

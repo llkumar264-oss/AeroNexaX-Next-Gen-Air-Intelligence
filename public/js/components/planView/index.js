@@ -12,6 +12,7 @@ export { renderBrief };
  * @returns {{ render: (plan: any) => void }}
  */
 export function createPlanView() {
+  /** @type {Set<string>} */
   const committed = new Set(storage.get(COMMITMENTS_KEY, []));
   /** @type {any} */
   let currentPlan = null;

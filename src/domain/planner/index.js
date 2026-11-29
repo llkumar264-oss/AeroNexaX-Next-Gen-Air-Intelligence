@@ -23,7 +23,7 @@ const CO2_PRIORITY_WEIGHT = 0.5;
 /**
  * Build a quantified, household-specific clean-air plan.
  * @param {import('../../types.js').Profile} profile validated household profile
- * @param {{ pollutants: Record<string, number>, windows: any }} conditions
+ * @param {{ pollutants: Record<string, number | null | undefined>, windows: any }} conditions
  * @returns {any}
  */
 export function buildPlan(profile, conditions) {

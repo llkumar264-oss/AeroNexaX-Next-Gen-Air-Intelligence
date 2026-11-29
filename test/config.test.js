@@ -4,13 +4,18 @@ import { loadConfig, validateConfig } from '../src/config.js';
 
 const STRONG_SECRET = 'a'.repeat(32);
 
+/** @returns {import('../src/types.js').Logger & { warnings: Array<{ event: string, fields?: Record<string, unknown> }> }} */
 function makeLogger() {
+  /** @type {Array<{ event: string, fields?: Record<string, unknown> }>} */
   const warnings = [];
   return {
     warnings,
+    debug() {},
+    info() {},
     warn(event, fields) {
       warnings.push({ event, fields });
     },
+    error() {},
   };
 }
 

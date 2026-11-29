@@ -5,9 +5,19 @@
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/**
+ * @typedef {Node | string | number | boolean | null | undefined | DomChild[]} DomChild
+ */
+
+/**
+ * @template {Element} T
+ * @param {T} node
+ * @param {DomChild[]} children
+ * @returns {T}
+ */
 function appendChildren(node, children) {
-  for (const child of children.flat()) {
-    if (child === null || child === undefined || child === false) continue;
+  for (const child of /** @type {any[]} */ (children).flat(Infinity)) {
+    if (child === null || child === undefined || child === false || child === true) continue;
     node.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
   return node;
@@ -17,21 +27,29 @@ function appendChildren(node, children) {
  * Create an HTML element.
  * @param {string} tag
  * @param {Record<string, unknown>} [props] `class`, `dataset`, `on*` handlers, other attributes
- * @param {...(Node|string|number|null|false|Array)} children
+ * @param {...DomChild} children
+ * @returns {HTMLElement}
  */
 export function el(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
     if (value === null || value === undefined || value === false) continue;
-    if (key === 'class') node.className = value;
+    if (key === 'class') node.className = String(value);
     else if (key === 'dataset') Object.assign(node.dataset, value);
-    else if (key.startsWith('on') && typeof value === 'function') node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value === true ? '' : String(value));
+    else if (key.startsWith('on') && typeof value === 'function') {
+      node.addEventListener(key.slice(2), /** @type {EventListener} */ (value));
+    } else node.setAttribute(key, value === true ? '' : String(value));
   }
   return appendChildren(node, children);
 }
 
-/** Create an SVG element with attributes. */
+/**
+ * Create an SVG element with attributes.
+ * @param {string} tag
+ * @param {Record<string, unknown>} [attrs]
+ * @param {...DomChild} children
+ * @returns {SVGElement}
+ */
 export function svg(tag, attrs = {}, ...children) {
   const node = document.createElementNS(SVG_NS, tag);
   for (const [key, value] of Object.entries(attrs)) {
@@ -40,25 +58,53 @@ export function svg(tag, attrs = {}, ...children) {
   return appendChildren(node, children);
 }
 
-/** Query the first element matching `selector` inside `root`. */
+/**
+ * Query the first element matching `selector` inside `root`.
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {any}
+ */
 export const $ = (selector, root = document) => root.querySelector(selector);
 
-/** Query all elements matching `selector` inside `root` as an array. */
+/**
+ * Query all elements matching `selector` inside `root` as an array.
+ * @param {string} selector
+ * @param {ParentNode} [root]
+ * @returns {any[]}
+ */
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-/** Clear `node` and append `children` safely as DOM nodes or text. */
+/**
+ * Clear `node` and append `children` safely as DOM nodes or text.
+ * @template {Element} T
+ * @param {T | null} node
+ * @param {...DomChild} children
+ * @returns {T | null}
+ */
 export function replaceChildren(node, ...children) {
+  if (!node) return null;
   node.replaceChildren();
   return appendChildren(node, children);
 }
 
 const numberFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 
-/** Format a finite number for display, or return `'—'` otherwise. */
-export const fmt = (value) => (Number.isFinite(value) ? numberFormat.format(value) : '—');
+/**
+ * Format a finite number for display, or return `'—'` otherwise.
+ * @param {unknown} value
+ * @returns {string}
+ */
+export const fmt = (value) => (typeof value === 'number' && Number.isFinite(value) ? numberFormat.format(value) : '—');
 
-/** Delay invoking `fn` until `waitMs` ms after the last call. */
+/**
+ * Delay invoking `fn` until `waitMs` ms after the last call.
+ * @template {(...args: any[]) => void} T
+ * @param {T} fn
+ * @param {number} waitMs
+ * @returns {(...args: Parameters<T>) => void}
+ */
 export function debounce(fn, waitMs) {
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
   return (...args) => {
     clearTimeout(timer);
@@ -66,7 +112,11 @@ export function debounce(fn, waitMs) {
   };
 }
 
-/** Coalesce rapid updates (e.g. slider drags) into one per animation frame. */
+/**
+ * Coalesce rapid updates (e.g. slider drags) into one per animation frame.
+ * @param {() => void} fn
+ * @returns {() => void}
+ */
 export function perFrame(fn) {
   let queued = false;
   return () => {
@@ -79,10 +129,14 @@ export function perFrame(fn) {
   };
 }
 
-/** Keep `<output>` elements in sync with their range inputs. */
+/**
+ * Keep `<output>` elements in sync with their range inputs.
+ * @param {HTMLFormElement} form
+ * @returns {void}
+ */
 export function bindRangeOutputs(form) {
-  for (const output of $$('output[id]', form)) {
-    const input = $(`input[aria-describedby="${output.id}"]`, form);
+  for (const output of /** @type {HTMLOutputElement[]} */ ($$('output[id]', form))) {
+    const input = /** @type {HTMLInputElement | null} */ ($(`input[aria-describedby="${output.id}"]`, form));
     if (!input) continue;
     const sync = () => {
       output.textContent = `${input.value}${output.dataset.suffix ?? ''}`;

@@ -27,15 +27,16 @@ describe('subIndex', () => {
 describe('computeIndex', () => {
   it('reports the worst pollutant as dominant (NAQI)', () => {
     const index = computeIndex({ pm25: 95, pm10: 120, no2: 30 }, STANDARDS.NAQI);
+    assert.ok(index);
     assert.equal(index.dominant, 'pm25');
     assert.equal(index.label, 'Poor');
     assert.equal(index.level, 3);
   });
 
   it('matches EPA 2024 PM2.5 breakpoints', () => {
-    assert.equal(computeIndex({ pm25: 9 }, STANDARDS.US).value, 50);
-    assert.equal(computeIndex({ pm25: 35.4 }, STANDARDS.US).value, 100);
-    assert.equal(computeIndex({ pm25: 250 }, STANDARDS.US).label, 'Hazardous');
+    assert.equal(computeIndex({ pm25: 9 }, STANDARDS.US)?.value, 50);
+    assert.equal(computeIndex({ pm25: 35.4 }, STANDARDS.US)?.value, 100);
+    assert.equal(computeIndex({ pm25: 250 }, STANDARDS.US)?.label, 'Hazardous');
   });
 
   it('returns null when no pollutant is available', () => {
@@ -57,6 +58,6 @@ describe('pm25Level and healthAdvice', () => {
 
   it('adds sensitive-group advice only when asked and clamps the level', () => {
     assert.equal(healthAdvice(2).sensitive, null);
-    assert.match(healthAdvice(9, { sensitive: true }).sensitive, /filtered room/);
+    assert.match(healthAdvice(9, { sensitive: true }).sensitive ?? '', /filtered room/);
   });
 });

@@ -1,8 +1,14 @@
 import { $$, el } from '../dom.js';
 
-/** Render model text as paragraphs and bullet lists without ever using innerHTML. */
-function formatAnswer(text) {
+/**
+ * Render model text as paragraphs and bullet lists without ever using innerHTML.
+ * @param {string} text
+ * @returns {HTMLElement[]}
+ */
+export function formatAnswer(text) {
+  /** @type {HTMLElement[]} */
   const blocks = [];
+  /** @type {HTMLElement | null} */
   let list = null;
   for (const raw of text.split('\n')) {
     const line = raw.trim().replace(/\*\*(.+?)\*\*/g, '$1');
@@ -24,11 +30,19 @@ function formatAnswer(text) {
 
 /**
  * Chat with the assistant. `ask(question)` must resolve to `{ answer, source }`.
+ * @param {{
+ *   form: HTMLFormElement,
+ *   input: HTMLInputElement,
+ *   log: HTMLElement,
+ *   suggestions: HTMLElement,
+ *   ask: (question: string) => Promise<{ answer: string, source?: string }>,
+ * }} options
+ * @returns {void}
  */
 export function initChat({ form, input, log, suggestions, ask }) {
   let busy = false;
 
-  const append = (role, ...content) => {
+  const append = (/** @type {string} */ role, /** @type {import('../dom.js').DomChild[]} */ ...content) => {
     const item = el(
       'div',
       { class: `msg msg--${role}` },
@@ -40,7 +54,7 @@ export function initChat({ form, input, log, suggestions, ask }) {
     return item;
   };
 
-  async function send(question) {
+  async function send(/** @type {string} */ question) {
     const text = question.trim();
     if (!text || busy) return;
     busy = true;
@@ -52,7 +66,9 @@ export function initChat({ form, input, log, suggestions, ask }) {
       const { answer } = await ask(text);
       pending.replaceChildren(el('span', { class: 'visually-hidden' }, 'Assistant:'), ...formatAnswer(answer));
     } catch (error) {
-      pending.replaceChildren(el('p', { class: 'msg__error' }, error.message));
+      pending.replaceChildren(
+        el('p', { class: 'msg__error' }, error instanceof Error ? error.message : 'Unable to reach assistant.'),
+      );
     } finally {
       busy = false;
       form.removeAttribute('aria-busy');
@@ -64,7 +80,7 @@ export function initChat({ form, input, log, suggestions, ask }) {
     event.preventDefault();
     send(input.value);
   });
-  for (const chip of $$('button', suggestions)) {
-    chip.addEventListener('click', () => send(chip.textContent));
+  for (const chip of /** @type {HTMLButtonElement[]} */ ($$('button', suggestions))) {
+    chip.addEventListener('click', () => send(chip.textContent ?? ''));
   }
 }

@@ -11,17 +11,19 @@ const logger = createLogger({ level: 'silent' });
 const normalized = normalizeConditions(openMeteoPayload());
 const profile = sampleProfile();
 const plan = buildPlan(profile, {
-  ...normalized,
+  pollutants: /** @type {Record<string, number>} */ (normalized.pollutants),
   windows: findAirWindows(normalized.hourly, { now: FIXTURE_START_EPOCH }),
 });
 const input = { plan, profile, placeName: 'Delhi', language: 'hi' };
 
+/** @param {string | Error} text */
 function fakeClient(text) {
+  /** @type {any[]} */
   const calls = [];
   return {
     calls,
     models: {
-      generateContent: async (request) => {
+      generateContent: async (/** @type {any} */ request) => {
         calls.push(request);
         if (text instanceof Error) throw text;
         return { text };

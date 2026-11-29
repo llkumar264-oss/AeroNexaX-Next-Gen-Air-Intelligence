@@ -11,6 +11,7 @@ const nineAm = FIXTURE_START_EPOCH + 9 * 3_600_000;
 describe('planActivity', () => {
   it('finds the best start time and quantifies the saving', () => {
     const plan = planActivity({ hourly, activity: 'run', durationMin: 45, now: nineAm });
+    assert.ok(plan);
     assert.equal(plan.best.start, '14:00');
     assert.ok(plan.dose.bestUg < plan.dose.nowUg && plan.dose.nowUg < plan.dose.worstUg);
     assert.ok(plan.savingVsNowPct > 0);
@@ -20,20 +21,23 @@ describe('planActivity', () => {
 
   it('widens the window for longer activities and offers mask maths for light ones', () => {
     const plan = planActivity({ hourly, activity: 'walk', durationMin: 150, now: nineAm });
+    assert.ok(plan);
     assert.equal(plan.best.end, '16:00');
-    assert.ok(plan.dose.bestWithMaskUg < plan.dose.bestUg);
+    assert.ok(plan.dose.bestWithMaskUg !== null && plan.dose.bestWithMaskUg < plan.dose.bestUg);
   });
 
   it('tells people to move indoors when even the best hours are bad', () => {
-    const smoggy = hourly.map((point) => ({ ...point, pm25: point.pm25 + 200 }));
-    assert.equal(
-      planActivity({ hourly: smoggy, activity: 'kids_play', durationMin: 60, now: nineAm }).verdict.id,
-      'indoors',
-    );
+    const smoggy = hourly.map((point) => ({ ...point, pm25: (point.pm25 ?? 0) + 200 }));
+    const plan = planActivity({ hourly: smoggy, activity: 'kids_play', durationMin: 60, now: nineAm });
+    assert.ok(plan);
+    assert.equal(plan.verdict.id, 'indoors');
   });
 
   it('rejects unknown activities and returns null without data', () => {
-    assert.throws(() => planActivity({ hourly, activity: 'skydive', durationMin: 30 }), RangeError);
+    assert.throws(
+      () => planActivity({ hourly, activity: /** @type {any} */ ('skydive'), durationMin: 30 }),
+      RangeError,
+    );
     assert.equal(planActivity({ hourly: [], activity: 'walk', durationMin: 30 }), null);
   });
 });

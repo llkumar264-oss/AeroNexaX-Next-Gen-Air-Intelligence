@@ -8,7 +8,8 @@
 export const FIXTURE_START_EPOCH = Date.parse('2026-11-25T18:30:00Z');
 export const IST_OFFSET_SECONDS = 19_800;
 
-export const smogCurve = (hour) => Math.round(200 + 120 * Math.cos(((hour - 2) / 24) * 2 * Math.PI));
+export const smogCurve = (/** @type {number} */ hour) =>
+  Math.round(200 + 120 * Math.cos(((hour - 2) / 24) * 2 * Math.PI));
 
 export function openMeteoPayload({ hours = 96, curve = smogCurve } = {}) {
   const time = [];
@@ -42,7 +43,11 @@ export const geocodePayload = {
   results: [{ id: 1273294, name: 'Delhi', latitude: 28.65195, longitude: 77.23149, admin1: 'Delhi', country: 'India' }],
 };
 
-/** Typical Delhi household; tests override fields as needed. */
+/**
+ * Typical Delhi household; tests override fields as needed.
+ * @param {Record<string, any>} [overrides]
+ * @returns {import('../../src/types.js').Profile}
+ */
 export function sampleProfile(overrides = {}) {
   const base = {
     household: { size: 4, children: true, elderly: true, pregnant: false, respiratory: false, heart: false },
@@ -59,10 +64,10 @@ export function sampleProfile(overrides = {}) {
     },
     lifestyle: { exerciseMinutes: 30, errandHours: 1 },
   };
-  return {
+  return /** @type {import('../../src/types.js').Profile} */ ({
     household: { ...base.household, ...overrides.household },
     commute: { ...base.commute, ...overrides.commute },
     home: { ...base.home, ...overrides.home },
     lifestyle: { ...base.lifestyle, ...overrides.lifestyle },
-  };
+  });
 }

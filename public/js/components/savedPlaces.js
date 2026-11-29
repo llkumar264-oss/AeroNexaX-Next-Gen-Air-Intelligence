@@ -4,10 +4,26 @@ import { storage } from '../storage.js';
 
 const KEY = 'saved-places';
 const MAX = 6;
-const sameSpot = (a, b) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
+const sameSpot = (
+  /** @type {import('../../../src/types.js').LocationPoint} */ a,
+  /** @type {import('../../../src/types.js').LocationPoint} */ b,
+) => Math.abs(a.lat - b.lat) < 0.01 && Math.abs(a.lon - b.lon) < 0.01;
 
-/** Saved places, each shown as a mini AQI tile that loads on click. */
+/**
+ * Saved places, each shown as a mini AQI tile that loads on click.
+ * @param {{
+ *   list: Element | null,
+ *   onSelect: (place: import('../../../src/types.js').LocationPoint) => void,
+ *   getStandard: () => 'naqi' | 'us',
+ * }} options
+ * @returns {{
+ *   render: () => Promise<void>,
+ *   has: (place: import('../../../src/types.js').LocationPoint) => boolean,
+ *   toggle: (place: import('../../../src/types.js').LocationPoint) => boolean,
+ * }}
+ */
 export function createSavedPlaces({ list, onSelect, getStandard }) {
+  /** @type {import('../../../src/types.js').LocationPoint[]} */
   let places = storage.get(KEY, []);
 
   async function render() {

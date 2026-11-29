@@ -113,7 +113,7 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
     $(id)?.addEventListener('change', load);
   }
 
-  $('#moderator-form')?.addEventListener('submit', (event) => {
+  $('#moderator-form')?.addEventListener('submit', (/** @type {SubmitEvent} */ event) => {
     event.preventDefault();
     saveModeratorToken(/** @type {HTMLInputElement} */ ($('#moderator-token')).value);
     toast('Moderator controls unlocked for this session.');

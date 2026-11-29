@@ -13,20 +13,26 @@ const HOUR_MS = 3_600_000;
  * @typedef {{ time: string, epoch: number, pm25: number|null }} HourlyPoint
  *   `time` is the local wall-clock ISO string ("2026-11-26T14:00"),
  *   `epoch` the matching UTC timestamp in ms.
- * @typedef {{ start: string, end: string, meanPm25: number }} Window
+ * @typedef {{ start: string, end: string, startEpoch: number, endEpoch: number, meanPm25: number }} Window
  */
 
-/** Upcoming hours with usable data, starting from the current hour. */
+/**
+ * Upcoming hours with usable data, starting from the current hour.
+ * @param {HourlyPoint[]} hourly
+ * @param {{ now?: number, horizonHours?: number }} [options]
+ * @returns {HourlyPoint[]}
+ */
 export function upcomingHours(hourly, { now = Date.now(), horizonHours = 24 } = {}) {
   const from = now - HOUR_MS;
   return hourly.filter((point) => point.epoch > from && Number.isFinite(point.pm25)).slice(0, horizonHours);
 }
 
-const localClock = (isoLocal) => isoLocal.slice(11, 16);
+const localClock = (/** @type {string} */ isoLocal) => isoLocal.slice(11, 16);
 
+/** @param {HourlyPoint[]} points */
 function toWindow(points) {
-  const mean = points.reduce((sum, point) => sum + point.pm25, 0) / points.length;
-  const last = points.at(-1);
+  const mean = points.reduce((sum, point) => sum + /** @type {number} */ (point.pm25), 0) / points.length;
+  const last = /** @type {HourlyPoint} */ (points.at(-1));
   const endEpoch = last.epoch + HOUR_MS;
   const endHour = new Date(Date.parse(`${last.time}:00Z`) + HOUR_MS).toISOString().slice(11, 16);
   return {
@@ -54,8 +60,8 @@ export function findAirWindows(hourly, { now, horizonHours = 24, windowHours = 2
   let worst = { sum: -Infinity, index: 0 };
 
   points.forEach((point, index) => {
-    runningSum += point.pm25;
-    if (index >= windowHours) runningSum -= points[index - windowHours].pm25;
+    runningSum += /** @type {number} */ (point.pm25);
+    if (index >= windowHours) runningSum -= /** @type {number} */ (points[index - windowHours].pm25);
     if (index < windowHours - 1) return;
 
     const startIndex = index - windowHours + 1;
@@ -63,7 +69,7 @@ export function findAirWindows(hourly, { now, horizonHours = 24, windowHours = 2
     if (runningSum > worst.sum) worst = { sum: runningSum, index: startIndex };
   });
 
-  const total = points.reduce((sum, point) => sum + point.pm25, 0);
+  const total = points.reduce((sum, point) => sum + /** @type {number} */ (point.pm25), 0);
   return {
     best: toWindow(points.slice(best.index, best.index + windowHours)),
     worst: toWindow(points.slice(worst.index, worst.index + windowHours)),
@@ -78,23 +84,26 @@ export function findAirWindows(hourly, { now, horizonHours = 24, windowHours = 2
  * @returns {{ date: string, meanPm25: number, maxPm25: number, cleanestHour: string, isBest: boolean }[]}
  */
 export function dailyOutlook(hourly) {
+  /** @type {Map<string, HourlyPoint[]>} */
   const days = new Map();
   for (const point of hourly) {
     if (!Number.isFinite(point.pm25)) continue;
     const date = point.time.slice(0, 10);
     if (!days.has(date)) days.set(date, []);
-    days.get(date).push(point);
+    /** @type {HourlyPoint[]} */ (days.get(date)).push(point);
   }
 
   const summaries = [...days.entries()]
     .filter(([, points]) => points.length >= 12)
     .map(([date, points]) => {
-      const cleanest = points.reduce((a, b) => (b.pm25 < a.pm25 ? b : a));
-      const mean = points.reduce((sum, p) => sum + p.pm25, 0) / points.length;
+      const cleanest = points.reduce((a, b) =>
+        /** @type {number} */ (b.pm25) < /** @type {number} */ (a.pm25) ? b : a,
+      );
+      const mean = points.reduce((sum, p) => sum + /** @type {number} */ (p.pm25), 0) / points.length;
       return {
         date,
         meanPm25: round(mean, 1),
-        maxPm25: round(Math.max(...points.map((p) => p.pm25))),
+        maxPm25: round(Math.max(...points.map((p) => /** @type {number} */ (p.pm25)))),
         cleanestHour: localClock(cleanest.time),
         isBest: false,
       };

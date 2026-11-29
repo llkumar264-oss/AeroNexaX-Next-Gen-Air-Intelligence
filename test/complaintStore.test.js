@@ -5,16 +5,16 @@ import { createFirestoreComplaintStore, createMemoryComplaintStore, toPublic } f
 /** Minimal in-memory stand-in for the parts of the Firestore SDK the store uses. */
 function fakeFirestore() {
   const docs = new Map();
-  const snapshot = (id) => ({ exists: docs.has(id), data: () => structuredClone(docs.get(id)) });
-  const ref = (id) => ({
+  const snapshot = (/** @type {string} */ id) => ({ exists: docs.has(id), data: () => structuredClone(docs.get(id)) });
+  const ref = (/** @type {string} */ id) => ({
     id,
-    set: async (data) => void docs.set(id, structuredClone(data)),
+    set: async (/** @type {any} */ data) => void docs.set(id, structuredClone(data)),
     get: async () => snapshot(id),
-    update: async (changes) => void docs.set(id, { ...docs.get(id), ...changes }),
+    update: async (/** @type {any} */ changes) => void docs.set(id, { ...docs.get(id), ...changes }),
   });
   const collection = {
     doc: ref,
-    where: (field, op, values) => ({
+    where: (/** @type {string} */ field, /** @type {string} */ op, /** @type {unknown[]} */ values) => ({
       limit: () => ({
         get: async () => ({
           docs: [...docs.values()]
@@ -27,11 +27,15 @@ function fakeFirestore() {
   return {
     docs,
     collection: () => collection,
-    runTransaction: async (fn) => fn({ get: (r) => r.get(), set: (r, data) => r.set(data) }),
+    runTransaction: async (/** @type {(tx: any) => Promise<any>} */ fn) =>
+      fn({
+        get: (/** @type {any} */ r) => r.get(),
+        set: (/** @type {any} */ r, /** @type {any} */ data) => r.set(data),
+      }),
   };
 }
 
-const record = (id, overrides = {}) => ({
+const record = (/** @type {string} */ id, overrides = {}) => ({
   id,
   category: 'garbage_burning',
   lat: 28.61,
@@ -43,10 +47,13 @@ const record = (id, overrides = {}) => ({
   ...overrides,
 });
 
-for (const [name, make] of [
+/** @type {Array<[string, () => import('../src/services/complaintStore.js').ComplaintStore]>} */
+const stores = [
   ['memory', () => createMemoryComplaintStore({ maxRecords: 3 })],
-  ['firestore', () => createFirestoreComplaintStore({ firestore: fakeFirestore() })],
-]) {
+  ['firestore', () => createFirestoreComplaintStore({ firestore: /** @type {any} */ (fakeFirestore()) })],
+];
+
+for (const [name, make] of stores) {
   describe(`${name} complaint store`, () => {
     it('finds reports within the radius, newest first', async () => {
       const store = make();
@@ -55,7 +62,7 @@ for (const [name, make] of [
       await store.create(record('far', { lat: 28.75 }));
       const found = await store.findNearby({ lat: 28.61, lon: 77.21, radiusKm: 2, limit: 10 });
       assert.deepEqual(
-        found.map((r) => r.id),
+        found.map((/** @type {any} */ r) => r.id),
         ['bb', 'a'],
       );
       assert.equal(found[0].distanceKm, 0);
@@ -64,10 +71,10 @@ for (const [name, make] of [
     it('counts one confirmation per person', async () => {
       const store = make();
       await store.create(record('a'));
-      assert.equal((await store.confirm('a', 'b')).added, true);
+      assert.equal((await store.confirm('a', 'b'))?.added, true);
       const repeat = await store.confirm('a', 'b');
-      assert.equal(repeat.added, false);
-      assert.equal(repeat.record.confirmations, 2);
+      assert.equal(repeat?.added, false);
+      assert.equal(repeat?.record.confirmations, 2);
       assert.equal(await store.confirm('missing', 'b'), null);
     });
 
@@ -75,8 +82,8 @@ for (const [name, make] of [
       const store = make();
       await store.create(record('a'));
       const updated = await store.updateStatus('a', { status: 'resolved', note: 'Fined' });
-      assert.equal(updated.status, 'resolved');
-      assert.equal((await store.get('a')).statusNote, 'Fined');
+      assert.equal(updated?.status, 'resolved');
+      assert.equal((await store.get('a'))?.statusNote, 'Fined');
       assert.equal(await store.updateStatus('missing', { status: 'open', note: '' }), null);
     });
   });

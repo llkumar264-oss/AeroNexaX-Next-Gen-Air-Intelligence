@@ -86,7 +86,7 @@ export const roomVolume = (areaM2) => areaM2 * CEILING_HEIGHT_M;
  * @param {object} input
  * @param {number} input.outdoor outdoor PM2.5, µg/m³
  * @param {number} input.volumeM3 room volume
- * @param {keyof VENTILATION} [input.ventilation]
+ * @param {keyof typeof VENTILATION} [input.ventilation]
  * @param {number} [input.cadr] filter CADR, m³/h
  * @param {number} [input.emission] total indoor emission, µg/h
  * @returns {number} µg/m³
@@ -104,7 +104,7 @@ export function indoorConcentration({ outdoor, volumeM3, ventilation = 'average'
  * @param {object} home
  * @param {number} home.outdoor
  * @param {number} home.volumeM3
- * @param {keyof VENTILATION} home.ventilation
+ * @param {keyof typeof VENTILATION} home.ventilation
  * @param {number} home.cadr
  * @param {{ emission: number, hours: number }[]} home.sources
  */
@@ -119,6 +119,9 @@ export function dailyIndoorAverage({ outdoor, volumeM3, ventilation, cadr, sourc
 /**
  * CADR that gives `targetAch` clean-air changes per hour.
  * Five per hour is the common recommendation for smoke events.
+ * @param {number} volumeM3
+ * @param {number} [targetAch]
+ * @returns {{ m3PerHour: number, cfm: number }}
  */
 export function recommendedCadr(volumeM3, targetAch = 5) {
   const m3PerHour = Math.ceil(volumeM3 * targetAch);
@@ -132,7 +135,11 @@ export function recommendedCadr(volumeM3, targetAch = 5) {
  */
 export const cigarettesEquivalent = (avgPm25) => round(Math.max(0, avgPm25) / CIGARETTE_EQUIVALENT_UG_M3, 1);
 
-/** Average one-way commute time per day, in hours, spread over the week. */
+/**
+ * Average one-way commute time per day, in hours, spread over the week.
+ * @param {{ mode: keyof typeof COMMUTE_MODES, distanceKm: number, daysPerWeek: number }} commute
+ * @returns {number}
+ */
 export function dailyCommuteHours({ mode, distanceKm, daysPerWeek }) {
   if (mode === 'wfh' || distanceKm <= 0 || daysPerWeek <= 0) return 0;
   return ((distanceKm * 2) / COMMUTE_MODES[mode].speedKmh) * (daysPerWeek / 7);
@@ -140,7 +147,7 @@ export function dailyCommuteHours({ mode, distanceKm, daysPerWeek }) {
 
 /**
  * Inhaled PM2.5 over one day for one adult, split by micro-environment.
- * @param {object} scenario see planner.baselineScenario
+ * @param {any} scenario see planner.baselineScenario
  * @param {{ outdoorMean: number, exerciseOutdoor: number }} air
  * @returns {{ totalUg: number, indoorPm25: number, segments: { id: string, label: string, hours: number, concentration: number, doseUg: number }[] }}
  */
@@ -158,7 +165,7 @@ export function dailyDose(scenario, air) {
   const awakePm25 = FILTERED_ROOM_AWAKE_SHARE * filteredPm25 + (1 - FILTERED_ROOM_AWAKE_SHARE) * unfilteredPm25;
 
   const outerProtection = scenario.maskOutdoors ? N95_REAL_WORLD_FACTOR : 1;
-  const commuteMode = COMMUTE_MODES[scenario.commute.mode];
+  const commuteMode = COMMUTE_MODES[/** @type {keyof typeof COMMUTE_MODES} */ (scenario.commute.mode)];
   const commuteHours = dailyCommuteHours(scenario.commute);
   const commuteExposure = scenario.commute.mode === 'car' ? scenario.carCabinFactor : commuteMode.exposureFactor;
   const maskable = !['car', 'metro'].includes(scenario.commute.mode);
@@ -177,7 +184,11 @@ export function dailyDose(scenario, air) {
       `Commuting (${commuteMode.label.toLowerCase()})`,
       commuteHours,
       air.outdoorMean * commuteExposure * (maskable ? outerProtection : 1),
-      BREATHING_RATE[COMMUTE_EFFORT[scenario.commute.mode] ?? 'rest'],
+      BREATHING_RATE[
+        /** @type {keyof typeof BREATHING_RATE} */ (
+          COMMUTE_EFFORT[/** @type {keyof typeof COMMUTE_EFFORT} */ (scenario.commute.mode)] ?? 'rest'
+        )
+      ],
     ],
     [
       'exercise',

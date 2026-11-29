@@ -10,11 +10,14 @@ const conditions = {
   ...normalized,
   windows: findAirWindows(normalized.hourly, { now: FIXTURE_START_EPOCH + 9 * 3_600_000 }),
 };
-const byId = (plan, id) => plan.actions.find((action) => action.id === id);
+const byId = (/** @type {any} */ plan, /** @type {string} */ id) =>
+  plan.actions.find((/** @type {{ id: string }} */ action) => action.id === id);
 
 describe('baselineScenario', () => {
   it('turns home habits into indoor emission sources', () => {
-    const ids = baselineScenario(sampleProfile({ home: { heating: 'brazier' } })).sources.map((s) => s.id);
+    const ids = baselineScenario(sampleProfile({ home: { heating: 'brazier' } })).sources.map(
+      (/** @type {{ id: string }} */ s) => s.id,
+    );
     assert.deepEqual(ids, ['lpgCooking', 'incense', 'brazier']);
   });
 
@@ -34,8 +37,11 @@ describe('buildPlan', () => {
   });
 
   it('credits each kept action with a marginal share that adds up to the total', () => {
-    const kept = plan.actions.filter((a) => (a.impact?.doseSavedUgPerDay ?? 0) > 0);
-    const sum = kept.reduce((total, a) => total + a.impact.doseSavedUgPerDay, 0);
+    const kept = plan.actions.filter((/** @type {any} */ a) => (a.impact?.doseSavedUgPerDay ?? 0) > 0);
+    const sum = kept.reduce(
+      (/** @type {number} */ total, /** @type {any} */ a) => total + a.impact.doseSavedUgPerDay,
+      0,
+    );
     assert.ok(Math.abs(sum - plan.totals.doseSavedUgPerDay) <= kept.length);
   });
 
@@ -56,7 +62,7 @@ describe('buildPlan', () => {
   });
 
   it('moves exercise indoors on hazardous days', () => {
-    assert.ok(plan.schedule.some((item) => item.title === 'Indoor workout'));
+    assert.ok(plan.schedule.some((/** @type {{ title: string }} */ item) => item.title === 'Indoor workout'));
   });
 
   it('adds medicine advice and sensitive advisories when relevant', () => {

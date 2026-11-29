@@ -2,8 +2,15 @@ import { planActivity } from '/shared/activity.js';
 import { $, bindRangeOutputs, el, fmt, replaceChildren } from '../dom.js';
 import { downloadCalendarEvent } from '../share.js';
 
+/** @type {Record<string, string>} */
 const VERDICT_CLASS = Object.freeze({ go: 'good', caution: 'warn', mask: 'warn', indoors: 'bad' });
 
+/**
+ * @param {string} label
+ * @param {number} value
+ * @param {number} max
+ * @param {string} modifier
+ */
 function doseRow(label, value, max, modifier) {
   const fill = el('span', { class: `dose-row__fill dose-row__fill--${modifier}` });
   fill.style.setProperty('--fill', String(value / max));
@@ -19,8 +26,11 @@ function doseRow(label, value, max, modifier) {
 /**
  * "Go outside?" planner: best start time, verdict and inhaled-dose comparison
  * for a chosen activity. Runs entirely in the browser on shared domain code.
+ * @param {HTMLFormElement} form
+ * @returns {{ update: (nextHourly: any[]) => void }}
  */
 export function initActivityPlanner(form) {
+  /** @type {any[]} */
   let hourly = [];
   bindRangeOutputs(form);
 
@@ -29,10 +39,12 @@ export function initActivityPlanner(form) {
     const strip = $('#activity-strip');
     if (!hourly.length) return;
 
+    const activityField = /** @type {RadioNodeList} */ (form.elements.namedItem('activity'));
+    const durationField = /** @type {HTMLInputElement} */ (form.elements.namedItem('duration'));
     const plan = planActivity({
       hourly,
-      activity: form.elements.activity.value,
-      durationMin: form.elements.namedItem('duration').valueAsNumber,
+      activity: /** @type {any} */ (activityField.value),
+      durationMin: durationField.valueAsNumber,
       // The server already trimmed the forecast to start at the current hour.
       now: hourly[0].epoch,
     });

@@ -4,13 +4,25 @@ import { debounce, el, replaceChildren } from '../dom.js';
 /**
  * Accessible place-search combobox (WAI-ARIA 1.2 combobox with listbox popup),
  * plus "use my location" and quick-pick city chips.
+ * @param {{
+ *   form: HTMLFormElement,
+ *   input: HTMLInputElement,
+ *   list: HTMLElement,
+ *   locateButton: HTMLButtonElement,
+ *   quickPicks: HTMLElement[],
+ *   message: HTMLElement,
+ *   onSelect: (place: import('../../../src/types.js').LocationPoint) => void,
+ * }} options
+ * @returns {void}
  */
 export function initPlaceSearch({ form, input, list, locateButton, quickPicks, message, onSelect }) {
+  /** @type {any[]} */
   let results = [];
   let activeIndex = -1;
+  /** @type {AbortController | null} */
   let controller = null;
 
-  const setMessage = (text) => {
+  const setMessage = (/** @type {string} */ text) => {
     message.textContent = text;
   };
 
@@ -21,7 +33,7 @@ export function initPlaceSearch({ form, input, list, locateButton, quickPicks, m
     activeIndex = -1;
   }
 
-  function highlight(index) {
+  function highlight(/** @type {number} */ index) {
     activeIndex = index;
     [...list.children].forEach((option, i) => option.setAttribute('aria-selected', String(i === index)));
     if (index >= 0) {
@@ -30,7 +42,7 @@ export function initPlaceSearch({ form, input, list, locateButton, quickPicks, m
     }
   }
 
-  function choose(place) {
+  function choose(/** @type {any} */ place) {
     close();
     input.value = place.region ? `${place.name}, ${place.region}` : place.name;
     setMessage('');
@@ -52,7 +64,7 @@ export function initPlaceSearch({ form, input, list, locateButton, quickPicks, m
             role: 'option',
             'aria-selected': 'false',
             // mousedown keeps focus in the input, so the list doesn't blur away.
-            onmousedown: (event) => event.preventDefault(),
+            onmousedown: (/** @type {MouseEvent} */ event) => event.preventDefault(),
             onclick: () => choose(place),
           },
           el('strong', {}, place.name),
@@ -64,7 +76,7 @@ export function initPlaceSearch({ form, input, list, locateButton, quickPicks, m
     input.setAttribute('aria-expanded', 'true');
   }
 
-  const search = debounce(async (query) => {
+  const search = debounce(async (/** @type {string} */ query) => {
     controller?.abort();
     controller = new AbortController();
     try {
@@ -72,7 +84,9 @@ export function initPlaceSearch({ form, input, list, locateButton, quickPicks, m
       setMessage(results.length ? '' : `No places found for “${query}”.`);
       render();
     } catch (error) {
-      if (error.name !== 'AbortError') setMessage(error.message);
+      if (!(error instanceof Error && error.name === 'AbortError')) {
+        setMessage(error instanceof Error ? error.message : 'Search failed.');
+      }
     }
   }, 250);
 
@@ -88,6 +102,7 @@ export function initPlaceSearch({ form, input, list, locateButton, quickPicks, m
 
   input.addEventListener('keydown', (event) => {
     if (list.hidden || !results.length) return;
+    /** @type {Record<string, number>} */
     const moves = { ArrowDown: 1, ArrowUp: -1 };
     if (event.key in moves) {
       event.preventDefault();

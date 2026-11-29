@@ -5,6 +5,7 @@ const CURRENT_FIELDS = ['pm2_5', 'pm10', 'nitrogen_dioxide', 'ozone', 'sulphur_d
 const HOURLY_FIELDS = ['pm2_5', 'pm10'];
 
 /** Open-Meteo field → our pollutant key. */
+/** @type {Record<string, string>} */
 const FIELD_MAP = Object.freeze({
   pm2_5: 'pm25',
   pm10: 'pm10',
@@ -14,23 +15,30 @@ const FIELD_MAP = Object.freeze({
   carbon_monoxide: 'co',
 });
 
-const finiteOrNull = (value) => (Number.isFinite(value) ? value : null);
+const finiteOrNull = (/** @type {unknown} */ value) =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null;
 
 /**
  * Coordinates are rounded to ~1 km before lookup. The model grid is coarser
  * than that anyway, so neighbours share cache entries, and precise locations
  * are never sent upstream.
+ * @param {number} lat
+ * @param {number} lon
+ * @returns {string}
  */
 export const coordinateKey = (lat, lon) => `${lat.toFixed(2)},${lon.toFixed(2)}`;
 
-/** Convert an Open-Meteo response into the app's normalised shape. */
+/**
+ * Convert an Open-Meteo response into the app's normalised shape.
+ * @param {any} payload
+ */
 export function normalizeConditions(payload) {
   const offsetMs = (payload.utc_offset_seconds ?? 0) * 1000;
   const pollutants = Object.fromEntries(
     CURRENT_FIELDS.map((field) => [FIELD_MAP[field], finiteOrNull(payload.current?.[field])]),
   );
 
-  const times = payload.hourly?.time ?? [];
+  const times = /** @type {string[]} */ (payload.hourly?.time ?? []);
   const hourly = times.map((time, index) => ({
     time,
     epoch: Date.parse(`${time}:00Z`) - offsetMs,
@@ -48,11 +56,15 @@ export function normalizeConditions(payload) {
 }
 
 /**
- * @param {{ fetchJson: Function, baseUrl: string, ttlMs?: number, now?: () => number }} deps
+ * @param {{ fetchJson: (service: string, url: URL) => Promise<any>, baseUrl: string, ttlMs?: number, now?: () => number }} deps
  */
 export function createAirQualityService({ fetchJson, baseUrl, ttlMs = 10 * 60_000, now = Date.now }) {
   const cache = new TtlCache({ ttlMs, maxEntries: 1000, now });
 
+  /**
+   * @param {number} lat
+   * @param {number} lon
+   */
   async function fetchConditions(lat, lon) {
     const url = new URL(baseUrl);
     url.search = new URLSearchParams({
@@ -77,7 +89,9 @@ export function createAirQualityService({ fetchJson, baseUrl, ttlMs = 10 * 60_00
     async getConditions(lat, lon) {
       const conditions = await cache.getOrCompute(coordinateKey(lat, lon), () => fetchConditions(lat, lon));
       const windows = findAirWindows(conditions.hourly, { now: now() });
-      const horizon = conditions.hourly.filter((point) => point.epoch > now() - 3_600_000).slice(0, 24);
+      const horizon = conditions.hourly
+        .filter((/** @type {{ epoch: number }} */ point) => point.epoch > now() - 3_600_000)
+        .slice(0, 24);
       return { ...conditions, hourly: horizon, windows, outlook: dailyOutlook(conditions.hourly) };
     },
   };

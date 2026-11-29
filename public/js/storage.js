@@ -6,7 +6,13 @@ const PREFIX = 'uaqa:';
 
 /** Safe JSON-backed `localStorage` wrapper that fails soft when storage is disabled. */
 export const storage = {
-  get(key, fallback = null) {
+  /**
+   * @template T
+   * @param {string} key
+   * @param {T} [fallback]
+   * @returns {T}
+   */
+  get(key, fallback = /** @type {T} */ (null)) {
     try {
       const raw = localStorage.getItem(PREFIX + key);
       return raw === null ? fallback : JSON.parse(raw);
@@ -14,6 +20,11 @@ export const storage = {
       return fallback;
     }
   },
+  /**
+   * @param {string} key
+   * @param {unknown} value
+   * @returns {void}
+   */
   set(key, value) {
     try {
       localStorage.setItem(PREFIX + key, JSON.stringify(value));

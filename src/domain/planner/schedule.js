@@ -50,7 +50,7 @@ export function buildSchedule({ air, profile, improved }) {
       );
     }
   }
-  if (improved.maskOutdoors && profile.commute.mode !== 'wfh') {
+  if (improved.maskOutdoors && /** @type {string} */ (profile.commute.mode) !== 'wfh') {
     items.push({
       time: '08:30',
       kind: 'commute',

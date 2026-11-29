@@ -12,11 +12,18 @@ import { createComplaintService } from '../src/services/complaints.js';
 import { FIXTURE_START_EPOCH, geocodePayload, openMeteoPayload, sampleProfile } from './helpers/fixtures.js';
 
 const logger = createLogger({ level: 'silent' });
+/** @type {import('node:http').Server} */
 let server;
+/** @type {string} */
 let baseUrl;
+/** @type {string[]} */
 const upstreamCalls = [];
 
-/** Fake upstream: fails for latitude 0 to simulate an outage. */
+/**
+ * Fake upstream: fails for latitude 0 to simulate an outage.
+ * @param {string} service
+ * @param {URL} url
+ */
 async function fakeFetchJson(service, url) {
   upstreamCalls.push(url.toString());
   if (url.searchParams.get('latitude') === '0.00') throw new UpstreamError(service, new Error('down'));
@@ -40,13 +47,14 @@ before(async () => {
   });
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
-  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  const addr = /** @type {import('node:net').AddressInfo} */ (server.address());
+  baseUrl = `http://127.0.0.1:${addr.port}`;
 });
 
 after(() => server.close());
 
-const get = (path) => fetch(`${baseUrl}${path}`);
-const post = (path, body) =>
+const get = (/** @type {string} */ path) => fetch(`${baseUrl}${path}`);
+const post = (/** @type {string} */ path, /** @type {unknown} */ body) =>
   fetch(`${baseUrl}${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -62,7 +70,7 @@ describe('HTTP API', () => {
   it('sends strict security headers', async () => {
     const response = await get('/');
     assert.equal(response.status, 200);
-    const csp = response.headers.get('content-security-policy');
+    const csp = response.headers.get('content-security-policy') ?? '';
     for (const directive of [
       "default-src 'self'",
       "script-src 'self'",
@@ -86,7 +94,7 @@ describe('HTTP API', () => {
     assert.equal(response.headers.get('cross-origin-resource-policy'), 'same-origin');
     assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
-    const pp = response.headers.get('permissions-policy');
+    const pp = response.headers.get('permissions-policy') ?? '';
     for (const feature of [
       'geolocation=(self)',
       'camera=()',
@@ -115,7 +123,7 @@ describe('HTTP API', () => {
     assert.equal(body.indices.naqi.label, 'Very poor');
     assert.equal(body.windows.best.start, '13:00');
     assert.equal(body.hourly.length, 24);
-    assert.equal(body.outlook.filter((day) => day.isBest).length, 1);
+    assert.equal(body.outlook.filter((/** @type {any} */ day) => day.isBest).length, 1);
   });
 
   it('rounds coordinates before calling upstream and caches the result', async () => {
@@ -130,7 +138,7 @@ describe('HTTP API', () => {
     const response = await get('/api/air?lat=200&lon=abc');
     assert.equal(response.status, 400);
     const { error } = await response.json();
-    assert.deepEqual(error.details.map((d) => d.field).sort(), ['lat', 'lon']);
+    assert.deepEqual(error.details.map((/** @type {any} */ d) => d.field).sort(), ['lat', 'lon']);
   });
 
   it('maps upstream outages to 502 without leaking internals', async () => {
@@ -157,7 +165,7 @@ describe('HTTP API', () => {
     const profile = sampleProfile({ household: { size: 0 }, commute: { mode: 'rocket' } });
     const response = await post('/api/plan', { location, profile });
     assert.equal(response.status, 400);
-    const fields = (await response.json()).error.details.map((d) => d.field);
+    const fields = (await response.json()).error.details.map((/** @type {any} */ d) => d.field);
     assert.ok(fields.includes('profile.household.size') && fields.includes('profile.commute.mode'));
   });
 

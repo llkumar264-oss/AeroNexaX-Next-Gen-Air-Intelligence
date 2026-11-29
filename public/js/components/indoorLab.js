@@ -2,7 +2,11 @@ import { computeIndex } from '/shared/aqi.js';
 import { INDOOR_SOURCES, indoorConcentration, recommendedCadr, roomVolume } from '/shared/exposure.js';
 import { $, $$, bindRangeOutputs, el, fmt, perFrame, replaceChildren } from '../dom.js';
 
-/** Pick the single most useful hint for the current room setup. */
+/**
+ * Pick the single most useful hint for the current room setup.
+ * @param {{ outdoor: number, indoor: number, ventilation: string, cadr: number, sources: string[], volumeM3: number }} state
+ * @returns {string}
+ */
 function hintFor({ outdoor, indoor, ventilation, cadr, sources, volumeM3 }) {
   const needed = recommendedCadr(volumeM3);
   if (sources.includes('brazier')) {
@@ -23,38 +27,47 @@ function hintFor({ outdoor, indoor, ventilation, cadr, sources, volumeM3 }) {
 /**
  * Live indoor-air simulator, running the same mass-balance model as the
  * server's planner.
+ * @param {HTMLFormElement} form
+ * @param {{ getStandard: () => 'naqi' | 'us' }} options
+ * @returns {{ refresh: () => void, seed: (opts: { outdoor: number, areaM2: number, cadr: number }) => void }}
  */
 export function initIndoorLab(form, { getStandard }) {
-  const field = (name) => form.elements.namedItem(name);
+  const field = (/** @type {string} */ name) => /** @type {HTMLInputElement} */ (form.elements.namedItem(name));
   bindRangeOutputs(form);
 
   function readState() {
-    const sources = $$('input[name="source"]:checked', form).map((input) => input.value);
+    const sources = /** @type {HTMLInputElement[]} */ ($$('input[name="source"]:checked', form)).map(
+      (input) => input.value,
+    );
     const volumeM3 = roomVolume(field('area').valueAsNumber);
+    const ventilationField = /** @type {RadioNodeList} */ (form.elements.namedItem('ventilation'));
     return {
       outdoor: field('outdoor').valueAsNumber,
       volumeM3,
-      ventilation: form.elements.ventilation.value,
+      ventilation: /** @type {import('../../../src/types.js').VentilationLevel} */ (ventilationField.value),
       cadr: field('cadr').valueAsNumber,
       sources,
-      emission: sources.reduce((sum, id) => sum + INDOOR_SOURCES[id].emission, 0),
+      emission: sources.reduce(
+        (sum, id) => sum + INDOOR_SOURCES[/** @type {keyof typeof INDOOR_SOURCES} */ (id)].emission,
+        0,
+      ),
     };
   }
 
   const update = perFrame(() => {
     const state = readState();
-    const indoor = indoorConcentration(state);
+    const indoor = indoorConcentration(/** @type {any} */ (state));
     const outdoorIndex = computeIndex({ pm25: state.outdoor }, getStandard());
     const indoorIndex = computeIndex({ pm25: indoor }, getStandard());
     const max = Math.max(state.outdoor, indoor, 1);
 
-    $('#lab-indoor').textContent = fmt(Math.round(indoor));
-    const label = $('#lab-label');
-    label.textContent = `${indoorIndex.label} · ${state.outdoor > 0 ? `${fmt(Math.round((indoor / state.outdoor) * 100))}% of outdoor` : 'no outdoor smog'}`;
-    label.className = `lab__label lvl-text-${indoorIndex.level}`;
+    /** @type {HTMLElement} */ ($('#lab-indoor')).textContent = fmt(Math.round(indoor));
+    const label = /** @type {HTMLElement} */ ($('#lab-label'));
+    label.textContent = `${indoorIndex?.label ?? '—'} · ${state.outdoor > 0 ? `${fmt(Math.round((indoor / state.outdoor) * 100))}% of outdoor` : 'no outdoor smog'}`;
+    label.className = `lab__label lvl-text-${indoorIndex?.level ?? 'none'}`;
 
-    const bar = (name, value, index) => {
-      const fill = el('span', { class: `lab__fill lvl-${index.level}` });
+    const bar = (/** @type {string} */ name, /** @type {number} */ value, /** @type {any} */ index) => {
+      const fill = el('span', { class: `lab__fill lvl-${index?.level ?? 'none'}` });
       fill.style.setProperty('--fill', String(value / max));
       return el(
         'div',
@@ -65,7 +78,7 @@ export function initIndoorLab(form, { getStandard }) {
       );
     };
     replaceChildren($('#lab-bars'), bar('Outside', state.outdoor, outdoorIndex), bar('Inside', indoor, indoorIndex));
-    $('#lab-note').textContent = hintFor({ ...state, indoor });
+    /** @type {HTMLElement} */ ($('#lab-note')).textContent = hintFor({ ...state, indoor });
   });
 
   form.addEventListener('input', update);
