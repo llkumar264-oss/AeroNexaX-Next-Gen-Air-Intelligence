@@ -1,4 +1,4 @@
-import { loadConfig } from './config.js';
+import { loadConfig, validateConfig } from './config.js';
 import { createApp } from './app.js';
 import { createLogger } from './lib/logger.js';
 import { createJsonFetcher } from './lib/http.js';
@@ -8,8 +8,9 @@ import { createAssistant, createGeminiClient } from './services/assistant.js';
 import { createComplaintStore } from './services/complaintStore.js';
 import { createComplaintService } from './services/complaints.js';
 
-const config = loadConfig();
-const logger = createLogger({ level: config.logLevel });
+const rawConfig = loadConfig();
+const logger = createLogger({ level: rawConfig.logLevel });
+const config = validateConfig(rawConfig, logger);
 const fetchJson = createJsonFetcher({ timeoutMs: config.upstream.timeoutMs });
 
 const assistant = createAssistant({

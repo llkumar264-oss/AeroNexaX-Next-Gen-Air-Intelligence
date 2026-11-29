@@ -1,4 +1,41 @@
 import { randomBytes } from 'node:crypto';
+import { z } from 'zod';
+
+const MIN_SECRET_LENGTH = 32;
+
+const configSchema = z.object({
+  port: z.number().int().min(1).max(65535),
+  nodeEnv: z.string().min(1),
+  logLevel: z.enum(['debug', 'info', 'warn', 'error', 'silent']),
+  gemini: z.object({
+    apiKey: z.string(),
+    useVertex: z.boolean(),
+    project: z.string(),
+    location: z.string().min(1),
+    model: z.string().min(1),
+    timeoutMs: z.number().int().positive(),
+  }),
+  upstream: z.object({
+    airQualityUrl: z.string().url(),
+    geocodingUrl: z.string().url(),
+    timeoutMs: z.number().int().positive(),
+  }),
+  complaints: z.object({
+    store: z.enum(['memory', 'firestore']),
+    collection: z.string().min(1),
+    databaseId: z.string(),
+    projectId: z.string(),
+    salt: z.string(),
+    hasExplicitSalt: z.boolean(),
+    adminToken: z.string(),
+  }),
+  rateLimit: z.object({
+    windowMs: z.number().int().positive(),
+    apiPerWindow: z.number().int().positive(),
+    aiPerWindow: z.number().int().positive(),
+    reportsPerTenMinutes: z.number().int().positive(),
+  }),
+});
 
 /**
  * Runtime configuration, read once from the environment.
@@ -10,6 +47,13 @@ const toInt = (value, fallback) => {
 };
 
 export function loadConfig(env = process.env) {
+  const store = env.COMPLAINTS_STORE === 'firestore' ? 'firestore' : 'memory';
+  const rawSalt = env.COMPLAINT_SALT ?? '';
+  const hasExplicitSalt = rawSalt.length > 0;
+  // In memory mode, a per-process random salt is acceptable for dev/tests,
+  // but durable Firestore storage requires an explicit salt in production.
+  const salt = hasExplicitSalt ? rawSalt : store === 'firestore' ? '' : randomBytes(16).toString('hex');
+
   return Object.freeze({
     port: toInt(env.PORT, 8080),
     nodeEnv: env.NODE_ENV ?? 'production',
@@ -28,12 +72,12 @@ export function loadConfig(env = process.env) {
       timeoutMs: toInt(env.UPSTREAM_TIMEOUT_MS, 8000),
     }),
     complaints: Object.freeze({
-      store: env.COMPLAINTS_STORE === 'firestore' ? 'firestore' : 'memory',
+      store,
       collection: env.COMPLAINTS_COLLECTION ?? 'complaints',
       databaseId: env.FIRESTORE_DATABASE_ID ?? '',
       projectId: env.GOOGLE_CLOUD_PROJECT ?? '',
-      // Used to hash reporter IPs. Set it in production so hashes survive restarts.
-      salt: env.COMPLAINT_SALT || randomBytes(16).toString('hex'),
+      salt,
+      hasExplicitSalt,
       adminToken: env.ADMIN_TOKEN ?? '',
     }),
     rateLimit: Object.freeze({
@@ -42,5 +86,39 @@ export function loadConfig(env = process.env) {
       aiPerWindow: toInt(env.RATE_LIMIT_AI, 10),
       reportsPerTenMinutes: toInt(env.RATE_LIMIT_REPORTS, 5),
     }),
+  });
+}
+
+/**
+ * Validate loaded configuration with Zod and enforce production secret rules.
+ * Returns a frozen config (with moderation disabled if ADMIN_TOKEN is too short).
+ */
+export function validateConfig(config, logger = console) {
+  const parsed = configSchema.parse(config);
+  const { nodeEnv, complaints } = parsed;
+  const weakSalt = !complaints.hasExplicitSalt || complaints.salt.length < MIN_SECRET_LENGTH;
+
+  if (nodeEnv === 'production' && weakSalt) {
+    if (complaints.store === 'firestore') {
+      throw new Error('COMPLAINT_SALT must be set and at least 32 characters in production with Firestore');
+    }
+    logger?.warn?.('config.weak_complaint_salt', {
+      store: complaints.store,
+      minLength: MIN_SECRET_LENGTH,
+    });
+  }
+
+  let { adminToken } = complaints;
+  if (adminToken.length > 0 && adminToken.length < MIN_SECRET_LENGTH) {
+    logger?.warn?.('config.weak_admin_token', { minLength: MIN_SECRET_LENGTH });
+    adminToken = '';
+  }
+
+  return Object.freeze({
+    ...parsed,
+    gemini: Object.freeze(parsed.gemini),
+    upstream: Object.freeze(parsed.upstream),
+    complaints: Object.freeze({ ...complaints, adminToken }),
+    rateLimit: Object.freeze(parsed.rateLimit),
   });
 }
