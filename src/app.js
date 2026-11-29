@@ -6,7 +6,8 @@ import compression from 'compression';
 import { rateLimit } from 'express-rate-limit';
 import { createApiRouter } from './routes/api.js';
 import { createComplaintsRouter } from './routes/complaints.js';
-import { HttpError } from './lib/errors.js';
+import { JSON_BODY_LIMIT, REPORT_RATE_LIMIT_WINDOW_MS } from './lib/constants.js';
+import { ERROR_CODES, HttpError } from './lib/errors.js';
 
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.join(rootDir, '..', 'public');
@@ -96,14 +97,17 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
 
   const apiLimiter = limiter({ windowMs: config.rateLimit.windowMs, limit: config.rateLimit.apiPerWindow });
   const aiLimiter = limiter({ windowMs: config.rateLimit.windowMs, limit: config.rateLimit.aiPerWindow });
-  const reportLimiter = limiter({ windowMs: 10 * 60_000, limit: config.rateLimit.reportsPerTenMinutes });
+  const reportLimiter = limiter({
+    windowMs: REPORT_RATE_LIMIT_WINDOW_MS,
+    limit: config.rateLimit.reportsPerTenMinutes,
+  });
   const meta = { aiEnabled: assistant.enabled, moderation: Boolean(config.complaints.adminToken) };
 
   app.use(
     '/api',
     apiLimiter,
     requireJsonContentType,
-    express.json({ limit: '16kb', strict: true, type: 'application/json' }),
+    express.json({ limit: JSON_BODY_LIMIT, strict: true, type: 'application/json' }),
   );
   app.use(
     '/api/complaints',
@@ -125,19 +129,23 @@ export function createApp({ config, logger, airQuality, geocoding, assistant, co
 
   // Centralised error handler: safe messages out, full detail only in logs.
   // Express recognises error handlers by their four-argument signature.
-  app.use((error, req, res, _next) => {
+  app.use((/** @type {any} */ error, req, res, _next) => {
     const isBadJson = error.type === 'entity.parse.failed' || error.type === 'entity.too.large';
     const status = isBadJson ? 400 : (error.status ?? 500);
-    const message = isBadJson
-      ? 'The request body could not be read.'
-      : error instanceof HttpError
-        ? error.message
-        : 'Something went wrong on our side.';
+    let message = 'Something went wrong on our side.';
+    let code = ERROR_CODES.INTERNAL_ERROR;
+    if (isBadJson) {
+      message = 'The request body could not be read.';
+      code = ERROR_CODES.BAD_REQUEST;
+    } else if (error instanceof HttpError) {
+      message = error.message;
+      code = error.code;
+    }
 
     if (status >= 500) {
       logger.error('request.failed', { path: req.path, status, error: error.message, cause: error.cause?.message });
     }
-    res.status(status).json({ error: { message, details: error.details } });
+    res.status(status).json({ error: { code, message, details: error.details } });
   });
 
   return app;

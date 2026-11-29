@@ -1,12 +1,22 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { HttpError } from '../lib/errors.js';
+import { ERROR_CODES, HttpError } from '../lib/errors.js';
 
-/** Parse with a zod schema or throw a 400 with field-level details. */
+/**
+ * Parse with a zod schema or throw a 400 with field-level details.
+ * @template T
+ * @param {import('zod').ZodType<T>} schema
+ * @param {unknown} input
+ * @returns {T}
+ * @throws {HttpError}
+ */
 export function parse(schema, input) {
   const result = schema.safeParse(input);
   if (!result.success) {
     const details = result.error.issues.map(({ path, message }) => ({ field: path.join('.'), message }));
-    throw new HttpError(400, 'Some of the details you sent are invalid.', { details });
+    throw new HttpError(400, 'Some of the details you sent are invalid.', {
+      details,
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
   }
   return result.data;
 }
