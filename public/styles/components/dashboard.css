@@ -1,0 +1,503 @@
+/* ---------- KPIs ---------------------------------------------------------- */
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kpis--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kpi {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.kpi--index {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 18%, transparent), var(--surface));
+}
+
+.kpi__link {
+  display: grid;
+  gap: 0.25rem;
+  text-decoration: none;
+}
+
+.kpi__label {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.kpi__value {
+  font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  font-weight: 760;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi__value--time {
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+  white-space: nowrap;
+}
+
+.kpi__value small {
+  margin-left: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.kpi__hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+/* ---------- Gauge & brief ------------------------------------------------- */
+
+.gauge {
+  position: relative;
+  width: min(230px, 80%);
+  margin: 0.25rem auto 1rem;
+  aspect-ratio: 1;
+}
+
+.gauge svg {
+  width: 100%;
+  height: 100%;
+}
+
+.gauge circle {
+  fill: none;
+  stroke-width: 14;
+  stroke-linecap: round;
+}
+
+.gauge__track {
+  stroke: var(--surface-strong);
+}
+
+.gauge__value {
+  transition:
+    stroke-dasharray 1s var(--ease),
+    stroke 0.6s;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, currentColor 45%, transparent));
+}
+
+.gauge__center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.gauge__number {
+  font-size: clamp(2.6rem, 6vw, 3.4rem);
+  font-weight: 790;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.gauge__label {
+  margin-top: 0.35rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+
+.gauge__standard {
+  font-size: 0.72rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dominant {
+  margin: -0.25rem 0 0.9rem;
+  text-align: center;
+}
+
+.advisory {
+  padding: 0.8rem 1rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  font-size: 0.92rem;
+}
+
+.card--brief {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: radial-gradient(600px 200px at 0% 0%, rgb(66 133 244 / 0.12), transparent 70%), var(--surface);
+}
+
+.card--brief .btn {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.brief {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.brief__headline {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.brief__summary {
+  color: var(--muted);
+}
+
+.brief__impact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.brief__impact strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.brief__actions {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.brief__actions li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.92rem;
+  counter-increment: step;
+}
+
+.brief__actions li > span:first-child::before {
+  content: counter(step) '. ';
+  color: var(--muted);
+}
+
+/* ---------- Forecast, outlook, pollutants --------------------------------- */
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.legend__swatch--best,
+.forecast__band--best {
+  background: color-mix(in srgb, var(--lvl-0) 30%, transparent);
+  fill: color-mix(in srgb, var(--lvl-0) 16%, transparent);
+}
+
+.legend__swatch--worst,
+.forecast__band--worst {
+  background: color-mix(in srgb, var(--lvl-4) 30%, transparent);
+  fill: color-mix(in srgb, var(--lvl-4) 14%, transparent);
+}
+
+.legend__swatch--who {
+  height: 0;
+  border-top: 2px dashed var(--good);
+  border-radius: 0;
+}
+
+.windows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.window {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.window--best {
+  background: color-mix(in srgb, var(--lvl-0) 12%, transparent);
+}
+.window--worst {
+  background: color-mix(in srgb, var(--lvl-4) 12%, transparent);
+}
+
+.window__label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.forecast {
+  margin: 0;
+}
+
+.forecast__chart svg {
+  width: 100%;
+  height: auto;
+}
+
+.forecast__grid {
+  stroke: var(--border);
+}
+
+.forecast__axis,
+.forecast__tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-family: var(--font);
+}
+
+.forecast__axis {
+  text-anchor: end;
+}
+.forecast__tick {
+  text-anchor: middle;
+}
+
+.forecast__who {
+  stroke: var(--good);
+  stroke-dasharray: 4 4;
+}
+
+.data-table {
+  margin-top: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.data-table summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 0.4rem 0;
+}
+
+.data-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+
+.outlook {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outlook__day {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr auto;
+  grid-template-areas: 'date track value' 'date hint hint';
+  align-items: center;
+  column-gap: 0.85rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+}
+
+.outlook__day--best {
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
+  background: color-mix(in srgb, var(--good) 8%, transparent);
+}
+
+.outlook__date {
+  grid-area: date;
+  font-weight: 650;
+}
+
+.outlook__track {
+  grid-area: track;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  overflow: hidden;
+}
+
+.outlook__fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--fill, 0) * 100%);
+  border-radius: inherit;
+  background: currentColor;
+}
+
+.outlook__value {
+  grid-area: value;
+  font-variant-numeric: tabular-nums;
+}
+.outlook__value small {
+  color: var(--muted);
+}
+.outlook__hint {
+  grid-area: hint;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.pollutants {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pollutant {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pollutant__name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.pollutant__name small {
+  font-weight: 450;
+  font-size: 0.75rem;
+  text-align: right;
+  color: var(--muted);
+}
+
+.pollutant__value {
+  font-size: 1.3rem;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+
+.pollutant__value small {
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.pollutant__ratio {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.pollutant--over .pollutant__ratio {
+  color: var(--warn);
+}
+
+.meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  overflow: hidden;
+}
+
+.meter__fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--fill, 0) * 100%);
+  border-radius: inherit;
+  background: var(--good);
+  transition: width 0.8s var(--ease);
+}
+
+.pollutant--over .meter__fill {
+  background: var(--lvl-3);
+}
+
+.saved {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved__tile {
+  display: grid;
+  width: 100%;
+  gap: 0.1rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved__tile:hover {
+  background: var(--surface-strong);
+}
+.saved__name {
+  font-weight: 650;
+}
+.saved__value {
+  font-size: 1.5rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+.saved__label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
