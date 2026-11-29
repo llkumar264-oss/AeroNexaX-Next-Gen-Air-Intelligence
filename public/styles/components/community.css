@@ -153,7 +153,7 @@
 
 .bars__value {
   grid-area: value;
-  text-align: right;
+  text-align: end;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -224,8 +224,8 @@
 
 .report__note {
   font-size: 0.88rem;
-  padding-left: 0.6rem;
-  border-left: 2px solid var(--good);
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid var(--good);
 }
 
 .report__actions {
@@ -292,7 +292,7 @@
 .severity {
   display: inline-flex;
   gap: 3px;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .severity i {

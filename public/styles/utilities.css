@@ -90,27 +90,27 @@
 }
 
 .lvl-border-0 {
-  border-left-color: var(--lvl-0);
+  border-inline-start-color: var(--lvl-0);
 }
 
 .lvl-border-1 {
-  border-left-color: var(--lvl-1);
+  border-inline-start-color: var(--lvl-1);
 }
 
 .lvl-border-2 {
-  border-left-color: var(--lvl-2);
+  border-inline-start-color: var(--lvl-2);
 }
 
 .lvl-border-3 {
-  border-left-color: var(--lvl-3);
+  border-inline-start-color: var(--lvl-3);
 }
 
 .lvl-border-4 {
-  border-left-color: var(--lvl-4);
+  border-inline-start-color: var(--lvl-4);
 }
 
 .lvl-border-5 {
-  border-left-color: var(--lvl-5);
+  border-inline-start-color: var(--lvl-5);
 }
 
 /* ---------- Responsive ---------------------------------------------------- */
@@ -146,7 +146,7 @@
     height: auto;
     flex-direction: row;
     padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
-    border-right: 0;
+    border-inline-end: 0;
     border-top: 1px solid var(--border);
     background: color-mix(in srgb, var(--panel) 92%, transparent);
   }
@@ -215,12 +215,12 @@
   }
 
   .appbar__place {
-    margin-left: 0;
+    margin-inline-start: 0;
     width: 100%;
   }
 
   .place-chip {
-    margin-right: auto;
+    margin-inline-end: auto;
   }
 
   .kpis,

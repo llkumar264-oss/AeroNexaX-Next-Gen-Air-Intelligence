@@ -68,6 +68,36 @@ export function renderDoseBars(host, baseline, improved) {
     Object.entries(SEGMENT_LABELS).map(([id, label]) => el('li', {}, el('i', { class: `dose__seg--${id}` }), label)),
   );
   replaceChildren(host, bar('Today', baseline), bar('With plan', improved), legend);
+  renderDoseTable(baseline, improved);
+}
+
+/**
+ * @param {any} baseline
+ * @param {any} improved
+ */
+function renderDoseTable(baseline, improved) {
+  const host = $('#dose-table');
+  if (!host) return;
+  const afterMap = new Map(improved.segments.map((/** @type {any} */ s) => [s.id, s.doseUg]));
+  const rows = baseline.segments.map((/** @type {any} */ s) =>
+    el(
+      'tr',
+      {},
+      el('td', {}, s.label),
+      el('td', {}, `${fmt(s.doseUg)} µg`),
+      el('td', {}, `${fmt(afterMap.get(s.id) ?? 0)} µg`),
+    ),
+  );
+  replaceChildren(
+    host,
+    el(
+      'table',
+      {},
+      el('caption', {}, 'Daily PM2.5 dose breakdown'),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Activity'), el('th', {}, 'Today'), el('th', {}, 'With plan'))),
+      el('tbody', {}, rows),
+    ),
+  );
 }
 
 /**

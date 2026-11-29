@@ -21,7 +21,7 @@
     <a class="skip-link" href="#main">Skip to content</a>
     <div class="sky" aria-hidden="true"><div class="sky__haze"></div></div>
 
-    <svg class="icon-defs" aria-hidden="true">
+    <svg class="icon-defs" aria-hidden="true" focusable="false">
       <symbol id="i-overview" viewBox="0 0 24 24">
         <rect x="3" y="3" width="7" height="9" rx="2" />
         <rect x="14" y="3" width="7" height="5" rx="2" />
@@ -81,30 +81,30 @@
     <div class="shell">
       <aside class="sidebar" aria-label="Main">
         <a class="brand" href="#/overview">
-          <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
             <circle cx="16" cy="16" r="14" />
             <path d="M7 13h12a3 3 0 1 0-3-3M7 18h16a3 3 0 1 1-3 3M7 23h7" />
           </svg>
           <span class="brand__name">Urban Air <small>Quality Assistant</small></span>
         </a>
-        <nav class="nav" aria-label="Views">
+        <nav class="nav" aria-label="Primary">
           <a href="#/overview" data-route="overview"
-            ><svg><use href="#i-overview" /></svg><span>Overview</span></a
+            ><svg aria-hidden="true" focusable="false"><use href="#i-overview" /></svg><span>Overview</span></a
           >
           <a href="#/plan" data-route="plan"
-            ><svg><use href="#i-plan" /></svg><span>My plan</span></a
+            ><svg aria-hidden="true" focusable="false"><use href="#i-plan" /></svg><span>My plan</span></a
           >
           <a href="#/activity" data-route="activity"
-            ><svg><use href="#i-activity" /></svg><span>Go outside?</span></a
+            ><svg aria-hidden="true" focusable="false"><use href="#i-activity" /></svg><span>Go outside?</span></a
           >
           <a href="#/lab" data-route="lab"
-            ><svg><use href="#i-lab" /></svg><span>Indoor lab</span></a
+            ><svg aria-hidden="true" focusable="false"><use href="#i-lab" /></svg><span>Indoor lab</span></a
           >
           <a href="#/community" data-route="community"
-            ><svg><use href="#i-community" /></svg><span>Community</span></a
+            ><svg aria-hidden="true" focusable="false"><use href="#i-community" /></svg><span>Community</span></a
           >
           <a href="#/ask" data-route="ask"
-            ><svg><use href="#i-ask" /></svg><span>Ask AI</span></a
+            ><svg aria-hidden="true" focusable="false"><use href="#i-ask" /></svg><span>Ask AI</span></a
           >
         </nav>
         <div class="sidebar__foot">
@@ -121,7 +121,7 @@
           <form class="search" id="search-form" role="search" autocomplete="off">
             <label class="visually-hidden" for="place-input">Search for your city or area</label>
             <div class="search__field">
-              <svg aria-hidden="true"><use href="#i-search" /></svg>
+              <svg aria-hidden="true" focusable="false"><use href="#i-search" /></svg>
               <input
                 id="place-input"
                 type="text"
@@ -152,7 +152,7 @@
               aria-label="Save this place"
               title="Save this place"
             >
-              <svg aria-hidden="true"><use href="#i-star" /></svg>
+              <svg aria-hidden="true" focusable="false"><use href="#i-star" /></svg>
             </button>
             <button
               class="icon-btn"
@@ -161,7 +161,7 @@
               aria-label="Share today’s air alert"
               title="Share today’s air alert"
             >
-              <svg aria-hidden="true"><use href="#i-share" /></svg>
+              <svg aria-hidden="true" focusable="false"><use href="#i-share" /></svg>
             </button>
             <button
               class="icon-btn"
@@ -170,14 +170,14 @@
               aria-label="Add the clean-air window to your calendar"
               title="Add clean-air window to calendar"
             >
-              <svg aria-hidden="true"><use href="#i-calendar" /></svg>
+              <svg aria-hidden="true" focusable="false"><use href="#i-calendar" /></svg>
             </button>
             <button class="icon-btn" type="button" id="refresh-btn" aria-label="Refresh air data" title="Refresh">
-              <svg aria-hidden="true"><use href="#i-refresh" /></svg>
+              <svg aria-hidden="true" focusable="false"><use href="#i-refresh" /></svg>
             </button>
           </div>
         </header>
-        <p class="toast" id="toast" role="status" aria-live="polite"></p>
+        <p class="toast" id="toast" role="status"></p>
 
         <main id="main" tabindex="-1">
           <!-- ============================ OVERVIEW ============================ -->
@@ -212,19 +212,19 @@
               <p class="form-message" id="search-message" role="alert"></p>
               <ul class="feature-grid" aria-label="What you get">
                 <li>
-                  <svg aria-hidden="true"><use href="#i-overview" /></svg><strong>Live dashboard</strong
+                  <svg aria-hidden="true" focusable="false"><use href="#i-overview" /></svg><strong>Live dashboard</strong
                   ><span>NAQI and US AQI, a 4-day outlook, WHO comparison</span>
                 </li>
                 <li>
-                  <svg aria-hidden="true"><use href="#i-plan" /></svg><strong>Household plan</strong
+                  <svg aria-hidden="true" focusable="false"><use href="#i-plan" /></svg><strong>Household plan</strong
                   ><span>Every action measured in cigarettes avoided</span>
                 </li>
                 <li>
-                  <svg aria-hidden="true"><use href="#i-activity" /></svg><strong>Go outside?</strong
+                  <svg aria-hidden="true" focusable="false"><use href="#i-activity" /></svg><strong>Go outside?</strong
                   ><span>The best time for a run, a walk or kids’ play</span>
                 </li>
                 <li>
-                  <svg aria-hidden="true"><use href="#i-community" /></svg><strong>Community reports</strong
+                  <svg aria-hidden="true" focusable="false"><use href="#i-community" /></svg><strong>Community reports</strong
                   ><span>Report burning or dust. AI routes it and drafts the letter.</span>
                 </li>
               </ul>
@@ -279,7 +279,7 @@
                 <article class="card card--brief" aria-labelledby="brief-title" aria-live="polite">
                   <header class="card__header">
                     <h3 class="card__title" id="brief-title">
-                      <svg class="sparkle" aria-hidden="true"><use href="#i-sparkle" /></svg>Today’s AI brief
+                      <svg class="sparkle" aria-hidden="true" focusable="false"><use href="#i-sparkle" /></svg>Today’s AI brief
                     </h3>
                     <span class="badge" id="brief-source"></span>
                   </header>
@@ -351,7 +351,9 @@
                   <summary>Who lives here</summary>
                   <label class="field">
                     <span>People at home</span>
+                    <span>People in the home <small class="muted">(required)</small></span>
                     <input
+                      id="household-size"
                       type="number"
                       name="household.size"
                       min="1"
@@ -359,7 +361,9 @@
                       value="4"
                       inputmode="numeric"
                       required
+                      aria-required="true"
                     />
+                    <span class="field__error" id="household-size-error" role="alert"></span>
                   </label>
                   <div class="field">
                     <span id="sensitive-label">Anyone who needs extra care?</span>
@@ -564,13 +568,14 @@
                     <p class="muted small">Smog you breathe, per person per day, in cigarette equivalents</p>
                     <div class="impact__compare">
                       <div><span class="impact__big" id="impact-before">—</span><span class="muted">today</span></div>
-                      <svg viewBox="0 0 40 16" aria-hidden="true"><path d="M2 8h34m-6-6 6 6-6 6" /></svg>
+                      <svg viewBox="0 0 40 16" aria-hidden="true" focusable="false"><path d="M2 8h34m-6-6 6 6-6 6" /></svg>
                       <div>
                         <span class="impact__big impact__big--good" id="impact-after">—</span
                         ><span class="muted">with this plan</span>
                       </div>
                     </div>
                     <div class="dose-bars" id="dose-bars"></div>
+                    <div class="visually-hidden" id="dose-table"></div>
                   </div>
                   <dl class="impact__stats">
                     <div class="card">
@@ -667,6 +672,7 @@
               <h3 class="card__title">Hour by hour</h3>
               <p class="muted small">Green is good to go. Red and purple mean move it indoors.</p>
               <ol class="strip" id="activity-strip" aria-label="Suitability by hour"></ol>
+              <div class="visually-hidden" id="activity-table"></div>
             </article>
           </section>
 
@@ -810,15 +816,18 @@
                   <div class="choice-grid choice-grid--compact" id="category-choices"></div>
                 </fieldset>
                 <label class="field">
-                  <span>Describe it <small class="muted" id="desc-count">0 / 600</small></span>
+                  <span>Describe it <small class="muted">(required)</small> <small class="muted" id="desc-count">0 / 600</small></span>
                   <textarea
+                    id="report-description"
                     name="description"
                     rows="3"
                     maxlength="600"
                     minlength="10"
                     required
+                    aria-required="true"
                     placeholder="e.g. Plastic and leaves burnt every evening behind the vegetable market"
                   ></textarea>
+                  <span class="field__error" id="report-desc-error" role="alert"></span>
                 </label>
                 <fieldset class="field">
                   <legend>How bad is it? <small class="muted">(optional)</small></legend>
@@ -844,6 +853,7 @@
                   <article class="card" aria-labelledby="radar-title">
                     <h3 class="card__title" id="radar-title">Around you</h3>
                     <div class="radar" id="radar"></div>
+                    <div class="visually-hidden" id="radar-table"></div>
                   </article>
                   <article class="card" aria-labelledby="breakdown-title">
                     <h3 class="card__title" id="breakdown-title">What people report</h3>
@@ -905,9 +915,9 @@
                 <button type="button" class="chip">How do I build a DIY filter box cheaply?</button>
                 <button type="button" class="chip">What low-emission swaps can my family make this week?</button>
               </div>
-              <div class="chat__log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
+              <div class="chat__log" id="chat-log" role="log" aria-label="Conversation"></div>
               <form class="chat__form" id="chat-form">
-                <label class="visually-hidden" for="chat-input">Your question</label>
+                <label class="visually-hidden" for="chat-input">Your question (required)</label>
                 <input
                   id="chat-input"
                   name="question"
@@ -915,6 +925,7 @@
                   maxlength="500"
                   placeholder="Ask anything about smog, health or your home…"
                   required
+                  aria-required="true"
                 />
                 <button class="btn btn--primary" type="submit">Ask</button>
               </form>

@@ -36,11 +36,13 @@ export function formatAnswer(text) {
  *   log: HTMLElement,
  *   suggestions: HTMLElement,
  *   ask: (question: string) => Promise<{ answer: string, source?: string }>,
+ *   getLanguage?: () => string,
  * }} options
  * @returns {void}
  */
-export function initChat({ form, input, log, suggestions, ask }) {
+export function initChat({ form, input, log, suggestions, ask, getLanguage = () => 'en' }) {
   let busy = false;
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   const append = (/** @type {string} */ role, /** @type {import('../dom.js').DomChild[]} */ ...content) => {
     const item = el(
@@ -50,7 +52,7 @@ export function initChat({ form, input, log, suggestions, ask }) {
       ...content,
     );
     log.append(item);
-    item.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    item.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
     return item;
   };
 
@@ -59,9 +61,15 @@ export function initChat({ form, input, log, suggestions, ask }) {
     if (!text || busy) return;
     busy = true;
     form.setAttribute('aria-busy', 'true');
+    const lang = getLanguage() || 'en';
     append('user', el('p', {}, text));
     input.value = '';
-    const pending = append('assistant', el('p', { class: 'typing' }, 'Thinking'));
+    const pending = append(
+      'assistant',
+      el('p', { class: 'typing', role: 'status' }, el('span', { class: 'visually-hidden' }, 'Loading reply: '), 'Thinking'),
+    );
+    pending.lang = lang;
+    pending.dir = lang === 'ur' ? 'rtl' : 'ltr';
     try {
       const { answer } = await ask(text);
       pending.replaceChildren(el('span', { class: 'visually-hidden' }, 'Assistant:'), ...formatAnswer(answer));

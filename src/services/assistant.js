@@ -78,7 +78,8 @@ export function fallbackNarrative(plan) {
   };
 }
 
-const hashKey = (/** @type {unknown[]} */ ...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
+const hashKey = (/** @type {unknown[]} */ ...parts) =>
+  createHash('sha256').update(JSON.stringify(parts)).digest('hex');
 
 /**
  * Strip control and markup characters so user text cannot close or open prompt delimiters.

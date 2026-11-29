@@ -60,3 +60,10 @@ declare module 'compression' {
 declare module 'helmet' {
   export default function helmet(options?: Record<string, unknown>): import('express').RequestHandler;
 }
+
+declare module 'jsdom' {
+  export class JSDOM {
+    constructor(html?: string, options?: Record<string, unknown>);
+    window: Window & typeof globalThis;
+  }
+}

@@ -1,5 +1,5 @@
 import { COMPLAINT_CATEGORIES, bearingDeg } from '/shared/complaints.js';
-import { fmt, replaceChildren, svg } from '../../dom.js';
+import { $, el, fmt, replaceChildren, svg } from '../../dom.js';
 
 const STATUS_LABELS = Object.freeze({ open: 'Open', in_review: 'In review', resolved: 'Resolved' });
 const RADAR = Object.freeze({
@@ -76,6 +76,39 @@ export function renderRadar(host, items, center, radiusKm) {
       svg('circle', { class: 'radar__sweep', cx: mid, cy: mid, r: outer }),
       dots,
       svg('circle', { class: 'radar__you', cx: mid, cy: mid, r: RADAR.youRadius }),
+    ),
+  );
+  renderRadarTable(items);
+}
+
+/** @param {any[]} items */
+function renderRadarTable(items) {
+  const host = $('#radar-table');
+  if (!host) return;
+  if (!items.length) {
+    replaceChildren(host, el('p', {}, 'No nearby community reports in this radius.'));
+    return;
+  }
+  const rows = items.map((item) => {
+    const cat = COMPLAINT_CATEGORIES[/** @type {keyof typeof COMPLAINT_CATEGORIES} */ (item.category)].label;
+    const status = STATUS_LABELS[/** @type {keyof typeof STATUS_LABELS} */ (item.status)];
+    return el(
+      'tr',
+      {},
+      el('td', {}, cat),
+      el('td', {}, `${fmt(item.distanceKm)} km`),
+      el('td', {}, status),
+      el('td', {}, String(item.severity)),
+    );
+  });
+  replaceChildren(
+    host,
+    el(
+      'table',
+      {},
+      el('caption', {}, 'Nearby community reports'),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Category'), el('th', {}, 'Distance'), el('th', {}, 'Status'), el('th', {}, 'Severity'))),
+      el('tbody', {}, rows),
     ),
   );
 }

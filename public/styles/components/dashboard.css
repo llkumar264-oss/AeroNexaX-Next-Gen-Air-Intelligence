@@ -52,7 +52,7 @@
 }
 
 .kpi__value small {
-  margin-left: 0.3rem;
+  margin-inline-start: 0.3rem;
   font-size: 0.78rem;
   font-weight: 500;
   letter-spacing: 0;
@@ -131,7 +131,7 @@
 
 .advisory {
   padding: 0.8rem 1rem;
-  border-left: 3px solid var(--accent);
+  border-inline-start: 3px solid var(--accent);
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   font-size: 0.92rem;
@@ -330,7 +330,7 @@
 .data-table th,
 .data-table td {
   padding: 0.35rem 0.5rem;
-  text-align: left;
+  text-align: start;
   border-bottom: 1px solid var(--border);
 }
 
@@ -423,7 +423,7 @@
 .pollutant__name small {
   font-weight: 450;
   font-size: 0.75rem;
-  text-align: right;
+  text-align: end;
   color: var(--muted);
 }
 
@@ -484,9 +484,9 @@
   padding: 0.8rem 0.9rem;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  border-left-width: 4px;
+  border-inline-start-width: 4px;
   background: var(--surface);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

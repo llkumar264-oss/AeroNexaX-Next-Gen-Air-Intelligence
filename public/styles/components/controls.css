@@ -22,7 +22,10 @@
 }
 
 .segmented span {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   font-size: 0.82rem;
@@ -99,7 +102,7 @@
 }
 
 .btn--small {
-  min-height: 34px;
+  min-height: 44px;
   padding: 0.3rem 0.8rem;
   font-size: 0.85rem;
 }
@@ -107,8 +110,8 @@
 .icon-btn {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   flex: none;
   border-radius: 50%;
   border: 1px solid var(--border);
@@ -122,7 +125,7 @@
 }
 
 .chip {
-  min-height: 36px;
+  min-height: 44px;
   padding: 0.4rem 0.95rem;
   border-radius: 999px;
   border: 1px solid var(--border);
@@ -139,7 +142,7 @@
 }
 
 .chip--small {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0.25rem 0.75rem;
   font-size: 0.82rem;
 }
@@ -353,7 +356,7 @@ textarea {
   margin: 2.5rem 0 0;
   padding: 0;
   list-style: none;
-  text-align: left;
+  text-align: start;
 }
 
 .feature-grid li {

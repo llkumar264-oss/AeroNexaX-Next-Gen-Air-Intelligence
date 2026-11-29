@@ -14,7 +14,7 @@
   flex-direction: column;
   gap: 1.5rem;
   padding: 1.25rem 0.9rem;
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   background: color-mix(in srgb, var(--panel) 70%, transparent);
   backdrop-filter: blur(16px);
 }
@@ -128,7 +128,7 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .place-chip {
@@ -155,10 +155,6 @@ main {
   max-width: 1320px;
   margin: 0 auto;
   padding: clamp(1rem, 3vw, 2rem);
-}
-
-main:focus {
-  outline: none;
 }
 
 .view {

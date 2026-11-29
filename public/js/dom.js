@@ -156,3 +156,42 @@ export function bindRangeOutputs(form) {
     sync();
   }
 }
+
+/**
+ * Apply `lang` and `dir` (`rtl` for Urdu) to a content container.
+ * @param {HTMLElement | null} element
+ * @param {string} [language]
+ * @returns {void}
+ */
+export function applyLanguageDir(element, language = 'en') {
+  if (!element) return;
+  const lang = language || 'en';
+  element.lang = lang;
+  element.dir = lang === 'ur' ? 'rtl' : 'ltr';
+}
+
+/**
+ * Mark an invalid form control with `aria-invalid` and a visible error message.
+ * @param {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} input
+ * @param {HTMLElement | null} errorEl
+ * @param {string} message
+ * @returns {void}
+ */
+export function setFieldError(input, errorEl, message) {
+  input.setAttribute('aria-invalid', 'true');
+  if (errorEl) {
+    errorEl.textContent = message;
+    if (errorEl.id) input.setAttribute('aria-describedby', errorEl.id);
+  }
+}
+
+/**
+ * Clear validation error state on a form control.
+ * @param {HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement} input
+ * @param {HTMLElement | null} errorEl
+ * @returns {void}
+ */
+export function clearFieldError(input, errorEl) {
+  input.removeAttribute('aria-invalid');
+  if (errorEl) errorEl.textContent = '';
+}

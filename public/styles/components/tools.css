@@ -99,7 +99,7 @@
 }
 
 .dose-row__value {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }

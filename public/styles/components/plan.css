@@ -59,6 +59,19 @@
   margin: 0;
 }
 
+.field__error {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--danger);
+  min-height: 1.1em;
+}
+
+[aria-invalid='true'] {
+  border-color: var(--danger) !important;
+  outline: 2px solid color-mix(in srgb, var(--danger) 45%, transparent);
+}
+
 .range {
   display: flex;
   align-items: center;
@@ -67,7 +80,7 @@
 
 .range output {
   min-width: 4.8rem;
-  text-align: right;
+  text-align: end;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -159,7 +172,7 @@ input[type='range'] {
 
 .choice-grid--compact .choice span {
   justify-content: flex-start;
-  text-align: left;
+  text-align: start;
   font-size: 0.82rem;
 }
 
@@ -176,10 +189,6 @@ input[type='range'] {
 .plan__title {
   margin: 0.4rem 0 0.5rem;
   font-size: clamp(1.4rem, 2.6vw, 1.9rem);
-}
-
-.plan__title:focus {
-  outline: none;
 }
 
 .plan__summary {
@@ -280,7 +289,7 @@ input[type='range'] {
 }
 
 .dose__value {
-  text-align: right;
+  text-align: end;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -441,8 +450,8 @@ input[type='range'] {
 }
 
 .action__why {
-  padding-left: 0.75rem;
-  border-left: 2px solid rgb(66 133 244 / 75%);
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid rgb(66 133 244 / 75%);
   font-size: 0.92rem;
 }
 

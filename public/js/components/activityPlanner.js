@@ -74,15 +74,53 @@ function renderPlanResult(result, strip, plan) {
     ),
   );
 
+  renderActivityStrip(strip, plan.suitability);
+  renderActivityTable(plan.suitability);
+}
+
+/**
+ * @param {HTMLElement | null} strip
+ * @param {any[]} suitability
+ */
+function renderActivityStrip(strip, suitability) {
   replaceChildren(
     strip,
-    plan.suitability.map((/** @type {any} */ hour) =>
+    suitability.map((hour) =>
       el(
         'li',
         { class: `strip__cell lvl-bg-${hour.level}`, title: `${hour.time}: ${hour.pm25} µg/m³` },
         el('span', {}, hour.time.slice(0, 2)),
-        el('span', { class: 'visually-hidden' }, `${hour.time}, PM2.5 ${hour.pm25}`),
+        el(
+          'span',
+          { class: 'visually-hidden' },
+          `${hour.time}, ${hour.category ?? `level ${hour.level}`}, PM2.5 ${hour.pm25} µg/m³`,
+        ),
       ),
+    ),
+  );
+}
+
+/** @param {any[]} suitability */
+function renderActivityTable(suitability) {
+  const host = $('#activity-table');
+  if (!host) return;
+  const rows = suitability.map((hour) =>
+    el(
+      'tr',
+      {},
+      el('td', {}, hour.time),
+      el('td', {}, `${hour.pm25} µg/m³`),
+      el('td', {}, hour.category ?? `Level ${hour.level}`),
+    ),
+  );
+  replaceChildren(
+    host,
+    el(
+      'table',
+      {},
+      el('caption', {}, '24-hour outdoor activity suitability'),
+      el('thead', {}, el('tr', {}, el('th', {}, 'Hour'), el('th', {}, 'PM2.5'), el('th', {}, 'Air quality'))),
+      el('tbody', {}, rows),
     ),
   );
 }

@@ -89,6 +89,7 @@ initChat({
   input: $('#chat-input'),
   log: $('#chat-log'),
   suggestions: $('#suggestions'),
+  getLanguage: () => profileForm.read().language,
   ask: (question) => {
     const { place } = store.get();
     if (!place) return Promise.reject(new Error('Choose a location first, so answers use your local air.'));
@@ -97,7 +98,11 @@ initChat({
   },
 });
 
-$('#profile-form')?.addEventListener('change', () => controller.renderAir());
+document.documentElement.lang = profileForm.read().language || 'en';
+$('#profile-form')?.addEventListener('change', () => {
+  document.documentElement.lang = profileForm.read().language || 'en';
+  controller.renderAir();
+});
 addEventListener(
   'resize',
   debounce(() => controller.renderAir(), RESIZE_DEBOUNCE_MS),

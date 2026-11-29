@@ -102,3 +102,21 @@ body[data-level='5'] {
   --accent: var(--lvl-5);
   --haze: 0.46;
 }
+
+@media (prefers-contrast: more) {
+  :root {
+    --muted: #cbd5e1;
+    --border: rgb(248 250 252 / 45%);
+    --border-strong: rgb(248 250 252 / 75%);
+    --focus: #fff;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --muted: #1e293b;
+      --border: rgb(15 23 42 / 45%);
+      --border-strong: rgb(15 23 42 / 75%);
+      --focus: #000;
+    }
+  }
+}

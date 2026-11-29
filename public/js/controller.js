@@ -1,6 +1,6 @@
 import { healthAdvice } from '/shared/aqi.js';
 import { api, formatApiError } from './api.js';
-import { $ } from './dom.js';
+import { $, applyLanguageDir } from './dom.js';
 import { storage } from './storage.js';
 import { alertText, downloadCalendarEvent, shareText, toast } from './share.js';
 import { renderAirPanel } from './components/airPanel.js';
@@ -90,6 +90,9 @@ function makePlanBuilder(profileForm, renderAir) {
       return;
     }
     message.textContent = '';
+    document.documentElement.lang = language || 'en';
+    applyLanguageDir($('#brief'), language);
+    applyLanguageDir($('#plan-body'), language);
     button.disabled = true;
     button.textContent = 'Working out your plan…';
     planEl.setAttribute('aria-busy', 'true');

@@ -1,4 +1,4 @@
-import { $$, bindRangeOutputs } from '../dom.js';
+import { $, $$, bindRangeOutputs, clearFieldError, setFieldError } from '../dom.js';
 import { storage } from '../storage.js';
 
 const STORAGE_KEY = 'profile';
@@ -63,8 +63,17 @@ export function initProfileForm(form, { onSubmit }) {
   if (saved?.profile) write(saved);
   bindRangeOutputs(form);
 
+  const sizeInput = /** @type {HTMLInputElement | null} */ (form.elements.namedItem('household.size'));
+  const sizeError = $('#household-size-error');
+  sizeInput?.addEventListener('input', () => clearFieldError(sizeInput, sizeError));
+
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (sizeInput && !sizeInput.checkValidity()) {
+      setFieldError(sizeInput, sizeError, sizeInput.validationMessage || 'Enter a household size from 1 to 12.');
+      sizeInput.focus();
+      return;
+    }
     if (!form.reportValidity()) return;
     const values = read();
     storage.set(STORAGE_KEY, values);

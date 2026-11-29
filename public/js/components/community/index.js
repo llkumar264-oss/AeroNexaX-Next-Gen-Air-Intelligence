@@ -1,6 +1,6 @@
 import { COMPLAINT_CATEGORIES } from '/shared/complaints.js';
 import { api, formatApiError } from '../../api.js';
-import { $, el, replaceChildren } from '../../dom.js';
+import { $, clearFieldError, el, replaceChildren, setFieldError } from '../../dom.js';
 import { toast } from '../../share.js';
 import { renderBreakdown } from './breakdown.js';
 import { saveModeratorToken } from './moderation.js';
@@ -30,7 +30,9 @@ function populateCategories() {
  * @param {{ getPlace: () => import('../../../../src/types.js').LocationPoint | null, getLanguage: () => string, onSubmitted: () => void }} options
  */
 function bindReportForm(form, description, { getPlace, getLanguage, onSubmitted }) {
+  const descError = $('#report-desc-error');
   description.addEventListener('input', () => {
+    clearFieldError(description, descError);
     const count = $('#desc-count');
     if (count) count.textContent = `${description.value.length} / 600`;
   });
@@ -41,6 +43,15 @@ function bindReportForm(form, description, { getPlace, getLanguage, onSubmitted 
     const place = getPlace();
     if (!place) {
       message.textContent = 'Choose a location first.';
+      return;
+    }
+    if (!description.checkValidity()) {
+      setFieldError(
+        description,
+        descError,
+        description.validationMessage || 'Please describe what you see (10–600 characters).',
+      );
+      description.focus();
       return;
     }
     if (!form.reportValidity()) return;
@@ -104,13 +115,15 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
     const radiusKm = Number(/** @type {HTMLSelectElement} */ ($('#radius-select')).value);
     const status = /** @type {HTMLSelectElement} */ ($('#status-filter')).value;
     const category = /** @type {HTMLSelectElement} */ ($('#category-filter')).value;
+    const reportsEl = /** @type {HTMLElement} */ ($('#reports'));
+    reportsEl.setAttribute('aria-busy', 'true');
     try {
       const { items, stats } = await api.complaints({ lat: place.lat, lon: place.lon, radiusKm, status, category });
       updateCommunityStats(stats, place.name ?? 'Your location');
       renderRadar($('#radar'), items, place, radiusKm);
       renderBreakdown(stats);
       replaceChildren(
-        $('#reports'),
+        reportsEl,
         items.length
           ? items.map((/** @type {any} */ item) => reportItem(item, { moderation, onReload: load }))
           : el('li', { class: 'empty' }, 'No reports match. Spotted burning or dust? File the first one.'),
@@ -118,6 +131,8 @@ export function initCommunity({ getPlace, getLanguage, onStats }) {
       onStats?.(stats, radiusKm);
     } catch (error) {
       toast(error instanceof Error ? error.message : 'Could not load community reports.');
+    } finally {
+      reportsEl.setAttribute('aria-busy', 'false');
     }
   }
 
